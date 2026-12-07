@@ -1001,7 +1001,7 @@ function renderTagPop(){ const id=tagPopId, t=S.tracks[id]; if(!t){ closeTagPop(
   const used=allTags().filter(x=>!cur.includes(x)&&!PRESET_ALL.includes(x)).slice(0,10);
   $("#tagPop").innerHTML=`<div class="tph"><b>${esc(cut(t.name,38))}</b><button class="sm" data-tpclose title="閉じる（Esc）">×</button></div>
    <div class="rateRow"><span class="muted">評価</span>${starsEdit(id,"data-tprate")}</div>
-   <div class="tags">${cur.map(x=>`<span class="chip tag">#${esc(x)}<button data-tpdel="${esc(x)}" title="外す">×</button></span>`).join("")}<input id="tagPopIn" placeholder="＋タグ（Enter）" list="tagList" autocomplete="off"></div>
+   <div class="tags">${cur.map(x=>`<span class="chip tag">#${esc(x)}<button data-tpdel="${esc(x)}" title="外す">×</button></span>`).join("")}<input id="tagPopIn" placeholder="＋タグ（Enter）" autocomplete="off"></div>
    ${used.length?`<div class="tpg"><span class="muted">自分の</span>${used.map(chip).join("")}</div>`:""}
    ${TAG_PRESET.map(([g,l])=>`<div class="tpg"><span class="muted">${g}</span>${l.map(chip).join("")}</div>`).join("")}`;
   const ni=$("#tagPopIn"); ni.value=val; if(had) ni.focus();
