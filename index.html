@@ -948,9 +948,9 @@ const starsEdit=(id,attr)=>{ const r=rateOf(id); return `<span class="stars" tit
 const TAG_PRESET=[["時間帯",["Opener","Warm Up","Build Up","Peak Time","Closing","After Hours"]],
   ["役割",["Banger","Anthem","Tool","Transition","Cool Down","Singalong","Secret Weapon","Crowd Pleaser","Reset"]],
   ["要素",["Vocal","Instrumental","Acapella","Female Vox","Male Vox","Rap","Long Intro","Big Drop","Piano","Percussion"]],
-  ["ムード",["Dark","Groovy","Euphoric","Emotional","Chill","Funky","Hard","Deep","Uplifting","Bouncy","Midnight","Morning","Evening","Happy","Jazzy","Soulful","Tropical","Ravey","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday","Dreamy"]],
+  ["ムード",["Dark","Groovy","Euphoric","Emotional","Chill","Funky","Hard","Deep","Uplifting","Bouncy","Midnight","Morning","Evening","Happy","Jazzy","Soulful","Tropical","Ravey","Dreamy"]],
   ["版",["Edit","Remix","Mashup","Bootleg","Classic","New","Dub","Cover"]],
-  ["場所",["Lounge","Bar","Basement","Rooftop","Main Floor","Big Room","Warehouse","Festival"]],["シーン",["春","桜","夏","秋","冬","クリスマス","ハロウィン","大晦日","新年","花見","夏祭り","雨の日","夕方","夜明け"]],["除外",["候補にださない"]]];
+  ["場所",["Lounge","Bar","Basement","Rooftop","Main Floor","Big Room","Warehouse","Festival"]],["シーン",["春","桜","夏","秋","冬","クリスマス","ハロウィン","大晦日","新年","花見","夏祭り","雨の日","夕方","夜明け","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]],["除外",["候補にださない"]]];
 const PRESET_ALL=TAG_PRESET.flatMap(([,l])=>l);
 const NO_CAND_TAG="候補にださない";  // このタグが付いた曲は候補に一切出さない（参考表示にも回さない）
 const TIME_TAGS=TAG_PRESET[0][1];  // 時間帯タグは並び順がそのまま夜の進行（Opener→Warm Up→Build Up→Peak Time→Closing→After Hours）
