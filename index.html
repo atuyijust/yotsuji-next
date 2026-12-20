@@ -102,8 +102,8 @@
   .gt0{--tc:#ffb86b;--tb:#5a4225}.gt1{--tc:#ff8fa3;--tb:#5c2e3a}.gt2{--tc:#6bd5ff;--tb:#274b5c}.gt3{--tc:#c9b8ff;--tb:#3d3560}.gt4{--tc:#7be3b1;--tb:#2c4a41}.gt5{--tc:#8fb8ff;--tb:#2e4066}.gt6{--tc:#b7e36b;--tb:#3f5226}.gt7{--tc:#e07f7f;--tb:#5a2c2c}.gtown{--tc:#e8e8e8;--tb:#5a5a5a}
   .chip.sug.gt0,.chip.sug.gt1,.chip.sug.gt2,.chip.sug.gt3,.chip.sug.gt4,.chip.sug.gt5,.chip.sug.gt6,.chip.sug.gt7,.chip.sug.gtown{color:var(--tc);border-color:var(--tb)}
   .tags{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
-  #tagPop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-height:70vh;overflow:auto;font-size:12px}
-  #tagPop .tph{display:flex;justify-content:space-between;align-items:center;gap:8px} #tagPop .tags{margin-top:6px} #tagPop .chip{cursor:pointer}
+  #tagPop,#genrePop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-height:70vh;overflow:auto;font-size:12px}
+  #tagPop .tph,#genrePop .tph{display:flex;justify-content:space-between;align-items:center;gap:8px} #tagPop .tags,#genrePop .tags{margin-top:6px} #tagPop .chip,#genrePop .chip{cursor:pointer}
   #tagPop .tpg{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:5px} #tagPop .tpg>.muted{width:44px;flex:none}
   .cand .chip.tag{cursor:pointer}
   .stars{display:inline-flex;gap:1px} .stars .st{background:none;border:0;padding:0 2px;font-size:18px;line-height:1;color:var(--dim);opacity:.45;cursor:pointer}
@@ -307,6 +307,7 @@
       <span class="keys"><b>↑↓</b> 選択 <b>Enter</b> Nowへ <b>/</b> 検索 <b>C</b> 曲名コピー <b>U</b> 取り消し <b>T</b> タグ <b>M</b> 選び方</span>
     </div>
     <div id="tagPop" hidden role="dialog" aria-label="タグを付ける"></div>
+    <div id="genrePop" hidden role="dialog" aria-label="ジャンルを付ける"></div>
     <button id="toTop" title="候補の先頭へ（Home）" aria-label="候補の先頭へ">↑ 先頭へ</button>
     <div id="cands"><div class="empty">ライブラリを読み込み、Now Playingを決めると候補が並びます。</div></div>
   </section>
@@ -866,7 +867,7 @@ function renderDeck(force){
   $("#mobileNow").innerHTML=`<b>NOW</b>${esc(t.name)} <span class="muted">— ${esc(arts(t))}</span><span class="m">${m.bpm?m.bpm.toFixed(1):"—"} ${m.key||""}</span>${undo?" "+undo:""}`;
   $("#deck").innerHTML=`<div class="row"><img src="${esc(t.img)}" alt=""><div><div class="t">${esc(t.name)}${t.na?` <span class="na" title="Spotifyで再生できない曲（配信停止・地域制限など）。候補には出しません">リンク切れ</span>`:""}</div><div class="a">${esc(arts(t))}${ccSpan(t.id)}</div>${(()=>{ const gl=genreList(t.id,labelMap()); return gl.length?`<div class="gps">${gl.slice(0,4).map(x=>genrePill(x,true)).join("")}</div>`:""; })()}<div class="muted">${esc(t.album)} ${t.year||""}${pcSpan(t.id)}${(()=>{ const l=labelOf(t.id,labelMap()); return l?` · ${esc(cut(l,32))}`:""; })()}</div>${pls.length?`<div class="muted" title="${esc(pls.join("、"))}">収録 ${pls.length} PL：${esc(cut(pls.join("、"),42))}</div>`:""}${aff&&(aff.en!=null||aff.da!=null)?`<div class="muted">エネルギー${fv2(aff.en)} ダンス${fv2(aff.da)} 明るさ${fv2(aff.va)}</div>`:""}</div></div>
    <div class="bk"><span class="big">${m.bpm?m.bpm.toFixed(1):"—"}</span><span class="muted">BPM</span><span class="big k">${m.key||"—"}</span><span class="muted">${m.genre?esc(m.genre):""} ${m.src?"("+(SRC_LABEL[m.src]||m.src)+(m.kSrc&&m.kSrc!==m.src?" / キー: "+(SRC_LABEL[m.kSrc]||m.kSrc):"")+(m.bSrc&&m.bSrc!==m.src?" / BPM: "+(SRC_LABEL[m.bSrc]||m.bSrc):"")+")":""}${m.src==="rekordbox"&&m.rbName&&norm(m.rbName)!==norm(t.name)?` <span class="muted" title="rekordbox のこの曲と照合しました">← rekordbox「${esc(m.rbName)}」</span>`:""}</span></div>
-   <div class="bk"><input id="eBpm" placeholder="BPM" value="${m.bpm||""}"><input id="eKey" placeholder="キー 8A/Am" value="${m.key||""}"><input id="eGenre" placeholder="ジャンル" value="${m.genre?esc(m.genre):""}" list="genreList" title="ジャンルを自分で選んで直す（候補から選ぶか書き換えて保存。手入力した値は自動取得で上書きされません）"><button class="sm" id="saveMeta">保存</button><button class="sm" id="tap">TAP</button><button class="sm" data-tagbtn="${t.id}" title="この曲にタグ・評価を付ける">＃</button><button class="sm" data-p="${t.id}" title="Spotifyで再生">▶ 再生</button><button class="sm" data-c="${t.id}" title="曲名をコピー">⎘ コピー</button><button class="sm" data-lyr="${t.id}" title="曲名とアーティスト名で歌詞を検索（別のタブで開く。アプリでは歌詞を取得しない）">歌詞 ↗</button>${undo}<span class="muted" id="tapv"></span></div>
+   <div class="bk"><input id="eBpm" placeholder="BPM" value="${m.bpm||""}"><input id="eKey" placeholder="キー 8A/Am" value="${m.key||""}"><input id="eGenre" placeholder="ジャンル" value="${m.genre?esc(m.genre):""}" list="genreList" title="ジャンルを自分で選んで直す（候補から選ぶか書き換えて保存。手入力した値は自動取得で上書きされません）"><button class="sm" id="saveMeta">保存</button><button class="sm" id="tap">TAP</button><button class="sm" data-tagbtn="${t.id}" title="この曲にタグ・評価を付ける">＃</button><button class="sm" data-genrebtn="${t.id}" title="この曲のジャンルを選ぶ（複数可）">ジャンル</button><button class="sm" data-p="${t.id}" title="Spotifyで再生">▶ 再生</button><button class="sm" data-c="${t.id}" title="曲名をコピー">⎘ コピー</button><button class="sm" data-lyr="${t.id}" title="曲名とアーティスト名で歌詞を検索（別のタブで開く。アプリでは歌詞を取得しない）">歌詞 ↗</button>${undo}<span class="muted" id="tapv"></span></div>
    <div class="tags" id="deckTags">${tagsOf(t.id).map(x=>`<span class="chip tag ${tagGrp(x)}">#${esc(x)}<button data-deltag="${esc(x)}" title="外す">×</button></span>`).join("")}</div>
    <div class="bk rateRow" id="deckRate"><span class="muted">評価</span>${starsEdit(t.id,"data-rate")}<span class="muted kh" style="font-size:11px">1〜5キー</span></div>
    <datalist id="tagList">${[...new Set([...allTags(),...PRESET_ALL])].map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="genreList">${(()=>{ const {disp}=genreCounts(labelMap()); return Object.values(disp).sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${esc(x)}">`).join(""); })()}</datalist>`;
@@ -938,7 +939,7 @@ function renderCands(keepSel){
     return `<div class="cand${i===sel?" sel":""}" data-i="${i}" data-id="${c.id}"><span class="sc" title="全部の条件が揃ったときを100とした点">${list.weak?"—":c.pct}</span><img src="${esc(t.img)}" alt="" loading="lazy">
       <div><div class="nm">${esc(t.name)}${(()=>{ const gl=genreList(c.id,lm); return (gl.length?gl.slice(0,3).map(x=>genrePill(x)).join(""):`<span class="gp none" title="ジャンル不明">？</span>`)+(c.gst?`<span class="gj ${c.gst[0]}"${c.gst[2]?` title="${esc(c.gst[2])}"`:""}>${c.gst[1]}</span>`:""); })()}</div><div class="muted">${esc(arts(t))}${ccSpan(c.id,c.ccv)}<span class="cstars">${starsEdit(c.id,"data-crate")}</span></div>${subLine(c.id,lm,c.yv)}<div class="chips">${c.chips.map(([k,x])=>`<span class="chip ${k}">${esc(x)}</span>`).join("")}</div></div>
       <div class="rbox"><div class="rmeta"><span class="meta">${m.bpm?m.bpm.toFixed(1):"—"}</span><span class="meta" style="color:var(--accent2)">${m.key||"—"}</span></div>
-      <span class="acts"><button class="sm" data-tagbtn="${c.id}" title="この曲にタグ・評価を付ける">＃</button><button class="sm" data-c="${c.id}" title="曲名をコピー（rekordboxの検索に貼り付け）">⎘</button><button class="sm" data-q="${c.id}">キュー</button><button class="sm" data-p="${c.id}">再生</button><button class="sm" data-n="${c.id}">Nowへ</button></span></div></div>`; }).join("");
+      <span class="acts"><button class="sm" data-tagbtn="${c.id}" title="この曲にタグ・評価を付ける">＃</button><button class="sm" data-genrebtn="${c.id}" title="この曲のジャンルを選ぶ（複数可）">ジャンル</button><button class="sm" data-c="${c.id}" title="曲名をコピー（rekordboxの検索に貼り付け）">⎘</button><button class="sm" data-q="${c.id}">キュー</button><button class="sm" data-p="${c.id}">再生</button><button class="sm" data-n="${c.id}">Nowへ</button></span></div></div>`; }).join("");
   let html=(list.weak?`<div class="empty" style="padding:8px 0">今の曲の手がかり（BPM・キー・プレイリスト・音の特徴）が少ないので、参考として並べています。BPM／キーを入れるか、この曲を含むプレイリストを読み込むと精度が上がります。</div>`:"")+rows;
   const rest=list.length-top.length;
   if(rest>0) html+=`<div class="more"><button class="sm" id="moreCands">もっと見る（+${Math.min(60,rest)}曲 / 残り${rest}曲）</button></div>`;
@@ -1002,7 +1003,7 @@ function addTag(id,x){ const t=cleanTag(x); if(!t||tagsOf(id).includes(t)) retur
 function delTag(id,x){ setTags(id,tagsOf(id).filter(t=>t!==x)); }
 // 候補の曲にタグを付ける小窓（候補の「＃」か、候補のタグのチップを押すと開く）。候補欄の外に置くので、描き直しても閉じない
 let tagPopId=null, tagPopAnchor=null;
-function openTagPop(id,anchor){ tagPopId=id; tagPopAnchor=anchor; const el=$("#tagPop"); el.hidden=false; renderTagPop(); placeTagPop(); setTimeout(()=>$("#tagPopIn")?.focus(),0); }
+function openTagPop(id,anchor){ closeGenrePop(); tagPopId=id; tagPopAnchor=anchor; const el=$("#tagPop"); el.hidden=false; renderTagPop(); placeTagPop(); setTimeout(()=>$("#tagPopIn")?.focus(),0); }
 function placeTagPop(){ const el=$("#tagPop"), a=tagPopAnchor; if(el.hidden||!a) return; const r=a.getBoundingClientRect(), w=Math.min(360,innerWidth-16);
   el.style.width=w+"px"; el.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+"px"; const h=el.offsetHeight;
   el.style.top=(r.bottom+6+h>innerHeight ? Math.max(8,r.top-6-h) : r.bottom+6)+"px"; }
@@ -1026,6 +1027,37 @@ $("#tagPop").addEventListener("click",e=>{ e.stopPropagation(); const id=tagPopI
   if(e.target.closest("[data-tpclose]")) closeTagPop(); else if(rt) setRate(id,+rt.dataset.tprate); else if(a) addTag(id,a.dataset.tpadd); else if(d) delTag(id,d.dataset.tpdel); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && tagPopId){ closeTagPop(); } });
 window.addEventListener("resize",()=>placeTagPop());
+// ---------- ジャンル付けポップオーバー（タグと同じ操作感。手動ジャンル=meta.genre を複数トグル） ----------
+let genrePopId=null, genrePopAnchor=null;
+const manualGenres=id=>{ const g=S.meta[id]?.genre||""; return g.split(/[\/,;、]/).map(x=>x.trim()).filter(Boolean); };
+function setManualGenres(id,list){ const {kSrc,bSrc,...rest}=S.meta[id]||{}; S.meta[id]={...rest,genre:list.join(", "),src:"manual"}; DB.set("meta",S.meta); LS.set("genreFixAt",Date.now()); if(id!==S.now) candHold=true; refresh(); if(genrePopId===id) renderGenrePop(); autoSync(); }
+function toggleGenre(id,name){ const cur=manualGenres(id), n=normGenre(name); const ix=cur.findIndex(x=>normGenre(x)===n); if(ix>=0) cur.splice(ix,1); else cur.push(name); setManualGenres(id,cur); }
+function openGenrePop(id,anchor){ closeTagPop(); genrePopId=id; genrePopAnchor=anchor; const el=$("#genrePop"); el.hidden=false; renderGenrePop(); placeGenrePop(); setTimeout(()=> $("#genrePopIn")?.focus(),0); }
+function placeGenrePop(){ const el=$("#genrePop"), a=genrePopAnchor; if(el.hidden||!a) return; const r=a.getBoundingClientRect(), w=Math.min(360,innerWidth-16);
+  el.style.width=w+"px"; el.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+"px"; const h=el.offsetHeight;
+  el.style.top=(r.bottom+6+h>innerHeight ? Math.max(8,r.top-6-h) : r.bottom+6)+"px"; }
+function closeGenrePop(){ genrePopId=null; genrePopAnchor=null; $("#genrePop").hidden=true; }
+function renderGenrePop(){ const id=genrePopId, t=S.tracks[id]; if(!t){ closeGenrePop(); return; }
+  const cur=manualGenres(id), curN=new Set(cur.map(normGenre)), inp=$("#genrePopIn"), val=inp?.value||"", had=document.activeElement===inp;
+  const lm=labelMap(), {cnt,disp}=genreCounts(lm);
+  const manAll=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) manAll.add(n); });
+  const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || manAll.has(n) || curN.has(n)).sort((a,b)=>a.localeCompare(b)).slice(0,120);
+  const names=new Map(list.map(n=>[n,disp[n]||n])); for(const x of cur) if(!names.has(normGenre(x))) names.set(normGenre(x),x);
+  const auto=[...genreSet(id,lm)].filter(n=>!curN.has(n));
+  $("#genrePop").innerHTML=`<div class="tph"><b>${esc(cut(t.name,38))}</b><button class="sm" data-gpclose title="閉じる（Esc）">×</button></div>
+   <div class="muted">ジャンル（複数選べます。押すと付け外し）</div>
+   <div class="tags">${[...names.entries()].map(([n,d])=>`<span class="chip${curN.has(n)?" g":" sug"}" data-gptgl="${esc(d)}" title="${curN.has(n)?"外す":"付ける"}">${curN.has(n)?"✓":"＋"}${esc(d)}${cnt[n]?` ${cnt[n]}`:""}</span>`).join("")}</div>
+   <div class="tags"><input id="genrePopIn" placeholder="＋新しいジャンル（Enter）" autocomplete="off"></div>
+   ${auto.length?`<div class="muted" style="margin-top:6px">自動判定（アーティスト由来・変更不可）: ${auto.slice(0,8).map(x=>esc(disp[x]||x)).join(" / ")}</div>`:""}`;
+  const ni=$("#genrePopIn"); ni.value=val; if(had) ni.focus();
+  ni.onkeydown=e=>{ if(e.isComposing||e.keyCode===229) return; e.stopPropagation();
+    if(e.key==="Enter"){ e.preventDefault(); const v=ni.value.replace(/[\/,;、]/g," ").trim().slice(0,30); if(v){ ni.value=""; toggleGenre(id,v); setTimeout(()=> $("#genrePopIn")?.focus(),0); } }
+    else if(e.key==="Escape"){ e.preventDefault(); closeGenrePop(); } }; }
+$("#genrePop").addEventListener("click",e=>{ e.stopPropagation(); const id=genrePopId; if(!id) return;
+  const tg=e.target.closest("[data-gptgl]");
+  if(e.target.closest("[data-gpclose]")) closeGenrePop(); else if(tg) toggleGenre(id,tg.dataset.gptgl); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && genrePopId){ closeGenrePop(); } });
+window.addEventListener("resize",()=>placeGenrePop());
 function renderTagFilter(){ renderTagList(); const el=$("#fTag"); if(!el) return; const cur=LS.get("fTag",""), all=allTags();
   el.innerHTML=`<option value="">すべて</option>`+all.map(t=>`<option${t===cur?" selected":""}>${esc(t)}</option>`).join("")+(cur&&!all.includes(cur)?`<option selected>${esc(cur)}</option>`:"");
   el.closest("label").hidden=!all.length && !cur;
@@ -1780,6 +1812,9 @@ document.addEventListener("click",e=>{
   if(tb||tc){ const id=tb?tb.dataset.tagbtn:tc.closest(".cand")?.querySelector("[data-tagbtn]")?.dataset.tagbtn;
     if(id){ if(tagPopId===id && tb) closeTagPop(); else openTagPop(id,tb||tc); } return; }
   if(tagPopId && !e.target.closest("#tagPop")) closeTagPop();
+  const gb=e.target.closest("[data-genrebtn]");
+  if(gb){ const id=gb.dataset.genrebtn; if(genrePopId===id) closeGenrePop(); else openGenrePop(id,gb); return; }
+  if(genrePopId && !e.target.closest("#genrePop")) closeGenrePop();
   if(e.target.closest("#moreCands")){ candLimit+=60; renderCands(true); return; }
   const b=e.target.closest("[data-q],[data-p],[data-n],[data-c],[data-v]"); if(!b) return;
   if(b.dataset.v){ const [src,kind,i]=b.dataset.v.split(":"); const x=S.ex[src]?.sp?.[kind]?.[+i]; if(x){ if(!S.tracks[x.id]) S.tracks[x.id]=x; setNow(x.id); } }
