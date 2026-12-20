@@ -1066,9 +1066,12 @@ $("#genrePop").addEventListener("click",e=>{ e.stopPropagation(); const id=genre
   if(e.target.closest("[data-gpclose]")) closeGenrePop(); else if(tg) toggleGenre(id,tg.dataset.gptgl); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && genrePopId){ closeGenrePop(); } });
 window.addEventListener("resize",()=>placeGenrePop());
-function renderTagFilter(){ renderTagList(); const el=$("#fTag"); if(!el) return; const cur=LS.get("fTag",""), all=allTags();
-  el.innerHTML=`<option value="">すべて</option>`+all.map(t=>`<option${t===cur?" selected":""}>${esc(t)}</option>`).join("")+(cur&&!all.includes(cur)?`<option selected>${esc(cur)}</option>`:"");
-  el.closest("label").hidden=!all.length && !cur;
+let tagFilterSig="";
+function renderTagFilter(){ const all=allTags().sort(tagSort), cur=LS.get("fTag",""), sig=all.join(" ")+"|"+cur;
+  if(sig!==tagFilterSig){ tagFilterSig=sig; renderTagList(); const el=$("#fTag");
+    if(el){ const grp=(label,ts)=>ts.length?`<optgroup label="${label}">${ts.map(t=>`<option${t===cur?" selected":""}>${esc(t)}</option>`).join("")}</optgroup>`:"";
+      el.innerHTML=`<option value="">すべて</option>`+TAG_PRESET.map(([g,l])=>grp(g,all.filter(t=>l.includes(t)))).join("")+grp("自分のタグ",all.filter(t=>!PRESET_ALL.includes(t)))+(cur&&!all.includes(cur)?`<option selected>${esc(cur)}</option>`:"");
+      el.closest("label").hidden=!all.length && !cur; } }
   const ve=$("#fVenue"); if(ve){ const vc=LS.get("fVenue",""); ve.innerHTML=`<option value="">指定なし</option>`+VENUE_TAGS.map(t=>`<option${t===vc?" selected":""}>${esc(t)}</option>`).join(""); } renderGenreFilter(); }
 // ジャンル絞り込み（ピックアップ）の選択肢: 候補プール（PL内＋お気に入り）の曲で使われているジャンルを数える
 let genreSig="", gCache=null, gCacheSig="";
@@ -1084,7 +1087,7 @@ function renderGenreFilter(){ const el=$("#fGenre"); if(!el || document.activeEl
   const man=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) man.add(n); });
   const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || man.has(n)).sort((a,b)=>a.localeCompare(b)).slice(0,80);  // ジャンルはABC順（件数順は選びづらいため 2026-12-21）
   el.innerHTML=`<option value="">指定なし</option>`+list.map(n=>`<option value="${esc(n)}"${n===cur?" selected":""}>${esc(disp[n]||n)}（${cnt[n]||0}）</option>`).join("")+(cur&&!list.includes(cur)?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:""); }
-function refresh(){ renderDeck(); renderHist(); renderCands(); renderInfo(); renderGenreFilter(); if($("#dTagList")?.open) renderTagList(); }
+function refresh(){ renderDeck(); renderHist(); renderCands(); renderInfo(); renderGenreFilter(); renderTagFilter(); if($("#dTagList")?.open) renderTagList(); }
 
 function setNow(id, push=true, noScroll=false){
   if(!S.tracks[id]) return;
