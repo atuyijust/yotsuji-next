@@ -313,6 +313,7 @@
       <label class="ck" title="今夜の場所（前提フィルタ）。選ぶと全モードで、その場所タグが付いた曲だけを候補に出す。付いた曲が無ければ参考表示に回す">場所 <select id="fVenue"></select></label>
       <label class="ck" title="このジャンルの曲だけ候補に出す。ジャンルはNowの曲の欄（BPM・キーの横）で手入力で直せます">ジャンル <select id="fGenre"></select></label>
       <label class="ck" title="このレーベルの曲だけ候補に出す。レーベルが分からない曲は出さない">レーベル <select id="fLabel"></select></label>
+      <label class="ck" title="曲名・アーティスト・アルバム・レーベル・ジャンルにこの言葉を含む曲だけ候補に出す（スペース区切りでAND）">キーワード <input type="text" id="fKw" size="14" placeholder="曲名・アーティストなど"></label>
       <label class="ck">コピー内容
         <select id="copyMode"><option value="title">曲名のみ</option><option value="both">曲名＋アーティスト</option><option value="artist">アーティストのみ</option></select>
       </label>
@@ -765,7 +766,7 @@ function suggest(){
   }
   const curBpm=bpmOf(cur), curKey=keyOf(cur), curGen=genOf(cur), curArt=new Set(S.tracks[cur]?.artists.map(a=>a.id)), curAf=afOf(cur);
   const lm=labelMap(), vctx={curAf, st:(M.af||M.snd)?afStats():{}, lm, curG:genreSet(cur,lm), curMood:moodOf(cur), mood:mode==="similar"};
-  const fB=+$("#fBpm").value, fK=$("#fKey").checked, fA=$("#fArtist").checked, half=$("#fHalf").checked, fNJ=$("#fNoJp")?.checked||false, fNT=$("#fNoTag")?.checked||false;
+  const fB=+$("#fBpm").value, fK=$("#fKey").checked, fA=$("#fArtist").checked, half=$("#fHalf").checked, fNJ=$("#fNoJp")?.checked||false, fNT=$("#fNoTag")?.checked||false, kwW=($("#fKw")?.value||"").trim().toLowerCase().split(/\s+/).filter(Boolean);
   const [pMin,pMax]=popRange(), fPop=pMin>0||pMax<100;  // POPの範囲（人気度が分からない曲は絞り込み中は出さない）
   const W={flow:w("wFlow")*M.flow,co:w("wCo")*M.co,bpm:w("wBpm")*M.bpm,key:w("wKey")*M.key,gen:w("wGen")*M.gen,year:w("wYear")*(M.year??1),cc:w("wCc")*(M.cc??1),af:M.af,nov:M.nov,rnd:M.rnd,pop:M.pop,eng:M.eng,cross:M.cross||0,snd:M.snd||0,slot:M.slot||0,mood:M.mood||0};
   const seed=cur+":"+(S.seed||0);
@@ -782,7 +783,7 @@ function suggest(){
   for(const id of pool){
     if(played.has(id)) continue; const t=S.tracks[id]; if(!t || t.na) continue;
     if(fPop && (t.pop==null || t.pop<pMin || t.pop>pMax)) continue;
-    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(ftgSel.some(x=>!tg.includes(x))) continue; if(fNT && tg.length) continue; if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fLabel && labelOf(id,lm)!==fLabel) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
+    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(ftgSel.some(x=>!tg.includes(x))) continue; if(fNT && tg.length) continue; if(kwW.length){ const hay=(t.name+" "+arts(t)+" "+(t.album||"")+" "+labelOf(id,lm)+" "+genreList(id,lm).join(" ")).toLowerCase(); if(!kwW.every(w=>hay.includes(w))) continue; } if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fLabel && labelOf(id,lm)!==fLabel) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
     const venueMiss=fVenue && !tg.includes(fVenue);  // 場所の前提に合わない曲は候補から外す（候補が空なら参考表示行き）
     const sameArt = t.artists.some(a=>curArt.has(a.id));
     if(fA && sameArt) continue;
@@ -944,7 +945,7 @@ function renderCands(keepSel){
   if(later(()=>renderCands(true))) return;
   if(!keepSel) sel=0;
   // Now・選び方・絞り込みが変わったときだけ60曲に戻す（裏での描き直しでは戻さない）
-  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,JSON.stringify(ftgGet()),LS.get("fGenre",""),LS.get("fLabel",""),LS.get("fCc",""),LS.get("fVenue",""),LS.get("fBpmDir",""),LS.get("fSort","score"),$("#fNoJp")?.checked?"nj":"",$("#fNoTag")?.checked?"nt":"",popRange().join("-")].join("|");
+  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,JSON.stringify(ftgGet()),LS.get("fGenre",""),LS.get("fLabel",""),LS.get("fCc",""),LS.get("fVenue",""),LS.get("fBpmDir",""),LS.get("fSort","score"),$("#fNoJp")?.checked?"nj":"",$("#fNoTag")?.checked?"nt":"",($("#fKw")?.value||""),popRange().join("-")].join("|");
   if(ck!==candCtx){ candCtx=ck; candLimit=60; candHold=false; }
   const list=suggest();
   const fSort=LS.get("fSort","score");
@@ -1943,6 +1944,7 @@ $("#fBpmDir").value=LS.get("fBpmDir",""); $("#fSort").value=LS.get("fSort","scor
 $("#fBpmDir").onchange=e=>{ LS.set("fBpmDir",e.target.value); renderCands(); };
 $("#fSort").onchange=e=>{ LS.set("fSort",e.target.value); renderCands(); };
 $("#fLabel").onchange=e=>{ LS.set("fLabel",e.target.value); renderCands(); };
+$("#fKw").addEventListener("input",()=>renderCands());
 $("#tagListBox").onclick=e=>{ const c=e.target.closest("[data-tlt]"), r=e.target.closest("[data-tln]");
   if(c){ LS.set("tagListTag",c.dataset.tlt); renderTagList(); } else if(r){ setNow(r.dataset.tln); } };
 $("#tagListBox").onchange=e=>{ if(e.target.id==="tagListSort"){ LS.set("tagListSort",e.target.value); renderTagList(); } };
