@@ -302,7 +302,7 @@
         <span class="dual"><input type="range" id="popMin" min="0" max="100" step="5" value="0" aria-label="POPの下限"><input type="range" id="popMax" min="0" max="100" step="5" value="100" aria-label="POPの上限"></span>
         <b id="popVal">すべて</b></span>
       <label class="ck" hidden title="アーティストの国（MusicBrainz）で候補を絞る。絞り込み中は国が分からない曲を出さない">国 <select id="fCc"></select></label>
-      <label class="ck" hidden title="このタグの曲だけ候補に出す">タグ <select id="fTag"></select></label>
+      <span id="fTagGrp"></span>
       <label class="ck" title="今夜の場所（前提フィルタ）。選ぶと全モードで、その場所タグが付いた曲だけを候補に出す。付いた曲が無ければ参考表示に回す">場所 <select id="fVenue"></select></label>
       <label class="ck" title="このジャンルの曲だけ候補に出す。ジャンルはNowの曲の欄（BPM・キーの横）で手入力で直せます">ジャンル <select id="fGenre"></select></label>
       <label class="ck">コピー内容
@@ -762,7 +762,7 @@ function suggest(){
   const seed=cur+":"+(S.seed||0);
   // 点数の表示用: 全部の条件が満点のときの合計（1位を100にすると、BPMとキーが合うだけの曲も100に見えてしまうため）
   const fCc=LS.get("fCc",""), curCc=countriesOf(cur);
-  const curTags=tagsOf(cur), fTag=LS.get("fTag",""), fGenre=LS.get("fGenre",""), fVenue=LS.get("fVenue",""), TAG_W=1.5;  // 今の曲と同じタグ1つにつき +1.5（2つまで）
+  const curTags=tagsOf(cur), fTag=LS.get("fTag",""), ftgSel=Object.values(ftgGet()).filter(Boolean), fGenre=LS.get("fGenre",""), fVenue=LS.get("fVenue",""), TAG_W=1.5;  // 今の曲と同じタグ1つにつき +1.5（2つまで）
   // 時間帯の段階: Now に無ければ履歴を新しい順にさかのぼり、時間帯タグが付いた直近の曲で決める
   let curSlot=slotOf(curTags);
   if(curSlot<0){ for(let i=S.hist.length-1;i>=0;i--){ const s=slotOf(tagsOf(S.hist[i])); if(s>=0){ curSlot=s; break; } } }
@@ -773,7 +773,7 @@ function suggest(){
   for(const id of pool){
     if(played.has(id)) continue; const t=S.tracks[id]; if(!t || t.na) continue;
     if(fPop && (t.pop==null || t.pop<pMin || t.pop>pMax)) continue;
-    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
+    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(ftgSel.some(x=>!tg.includes(x))) continue; if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
     const venueMiss=fVenue && !tg.includes(fVenue);  // 場所の前提に合わない曲は候補から外す（候補が空なら参考表示行き）
     const sameArt = t.artists.some(a=>curArt.has(a.id));
     if(fA && sameArt) continue;
@@ -933,7 +933,7 @@ function renderCands(keepSel){
   if(later(()=>renderCands(true))) return;
   if(!keepSel) sel=0;
   // Now・選び方・絞り込みが変わったときだけ60曲に戻す（裏での描き直しでは戻さない）
-  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,LS.get("fTag",""),LS.get("fGenre",""),LS.get("fCc",""),LS.get("fVenue",""),$("#fNoJp")?.checked?"nj":"",popRange().join("-")].join("|");
+  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,JSON.stringify(ftgGet()),LS.get("fGenre",""),LS.get("fCc",""),LS.get("fVenue",""),$("#fNoJp")?.checked?"nj":"",popRange().join("-")].join("|");
   if(ck!==candCtx){ candCtx=ck; candLimit=60; candHold=false; }
   const list=suggest();
   if(candHold && candOrder){ const pos=new Map(candOrder.map((id,i)=>[id,i])); list.sort((a,b)=>(pos.get(a.id)??1e9)-(pos.get(b.id)??1e9)); }
@@ -1049,7 +1049,7 @@ function renderGenrePop(){ const id=genrePopId, t=S.tracks[id]; if(!t){ closeGen
   const manAll=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) manAll.add(n); });
   const q=normGenre(val), ql=val.toLowerCase();
   const total=Object.keys(cnt).filter(n=>cnt[n]>=2 || manAll.has(n) || curN.has(n)).length;
-  const list=Object.keys(cnt).filter(n=>(cnt[n]>=2 || manAll.has(n) || curN.has(n)) && (!q || n.includes(q) || (disp[n]||"").toLowerCase().includes(ql))).sort((a,b)=>a.localeCompare(b)).slice(0,1000);
+  const list=Object.keys(cnt).filter(n=>(cnt[n]>=2 || manAll.has(n) || curN.has(n)) && (!q || n.includes(q) || (disp[n]||"").toLowerCase().includes(ql))).sort((a,b)=>a.localeCompare(b));
   const names=new Map(list.map(n=>[n,disp[n]||n])); for(const x of cur) if(!names.has(normGenre(x))) names.set(normGenre(x),x);
   const auto=[...genreSet(id,lm)].filter(n=>!curN.has(n));
   $("#genrePop").innerHTML=`<div class="tph"><b>${esc(cut(t.name,38))}</b><button class="sm" data-gpclose title="閉じる（Esc）">×</button></div>
@@ -1068,11 +1068,13 @@ $("#genrePop").addEventListener("click",e=>{ e.stopPropagation(); const id=genre
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && genrePopId){ closeGenrePop(); } });
 window.addEventListener("resize",()=>placeGenrePop());
 let tagFilterSig="";
-function renderTagFilter(){ const all=allTags().sort(tagSort), cur=LS.get("fTag",""), sig=all.join(" ")+"|"+cur;
-  if(sig!==tagFilterSig){ tagFilterSig=sig; renderTagList(); const el=$("#fTag");
-    if(el){ const grp=(label,ts)=>ts.length?`<optgroup label="${label}">${ts.map(t=>`<option${t===cur?" selected":""}>${esc(t)}</option>`).join("")}</optgroup>`:"";
-      el.innerHTML=`<option value="">すべて</option>`+TAG_PRESET.map(([g,l])=>grp(g,all.filter(t=>l.includes(t)))).join("")+grp("自分のタグ",all.filter(t=>!PRESET_ALL.includes(t)))+(cur&&!all.includes(cur)?`<option selected>${esc(cur)}</option>`:"");
-      el.closest("label").hidden=!all.length && !cur; } }
+const ftgGet=()=>LS.get("fTagGrp",{})||{};
+function renderTagFilter(){ const all=allTags().sort(tagSort); const sel=ftgGet(), cur=LS.get("fTag","");
+  if(cur){ const g=(TAG_PRESET.find(([,l])=>l.includes(cur))||[])[0]||"自分のタグ"; if(!sel[g]) sel[g]=cur; LS.set("fTagGrp",sel); LS.set("fTag",""); }
+  const sig=all.join(" ")+"|"+JSON.stringify(sel);
+  if(sig!==tagFilterSig){ tagFilterSig=sig; renderTagList(); const box=$("#fTagGrp");
+    if(box){ const one=(label,ts)=>ts.length?`<label class="ck" title="この種類のタグで候補を絞る（種類ごとに1つまで、複数種類はAND）">${label} <select data-ftg="${esc(label)}"><option value="">指定なし</option>${ts.map(t=>`<option${t===sel[label]?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`:"";
+      box.innerHTML=TAG_PRESET.filter(([g])=>g!=="除外").map(([g,l])=>one(g,all.filter(t=>l.includes(t)))).join("")+one("自分のタグ",all.filter(t=>!PRESET_ALL.includes(t))); } }
   const ve=$("#fVenue"); if(ve){ const vc=LS.get("fVenue",""); ve.innerHTML=`<option value="">指定なし</option>`+VENUE_TAGS.map(t=>`<option${t===vc?" selected":""}>${esc(t)}</option>`).join(""); } renderGenreFilter(); }
 // ジャンル絞り込み（ピックアップ）の選択肢: 候補プール（PL内＋お気に入り）の曲で使われているジャンルを数える
 let genreSig="", gCache=null, gCacheSig="";
@@ -1894,7 +1896,7 @@ for(const id of ["popMin","popMax"]){ const el=$("#"+id);
   el.oninput=()=>{ const lo=$("#popMin"), hi=$("#popMax"); if(+lo.value>+hi.value){ if(id==="popMin") lo.value=hi.value; else hi.value=lo.value; } popShow(); };
   el.onchange=()=>{ LS.set("popMin",+$("#popMin").value); LS.set("popMax",+$("#popMax").value); renderCands(); }; }
 $(".dual").ondblclick=()=>{ $("#popMin").value=0; $("#popMax").value=100; popShow(); LS.set("popMin",0); LS.set("popMax",100); renderCands(); };
-$("#fTag").onchange=e=>{ LS.set("fTag",e.target.value); renderCands(); };
+$("#fTagGrp").addEventListener("change",e=>{ const s=e.target.closest("[data-ftg]"); if(!s) return; const sel=ftgGet(); if(s.value) sel[s.dataset.ftg]=s.value; else delete sel[s.dataset.ftg]; LS.set("fTagGrp",sel); renderCands(); });
 $("#fVenue").onchange=e=>{ LS.set("fVenue",e.target.value); renderCands(); };
 $("#fGenre").onchange=e=>{ LS.set("fGenre",e.target.value); renderCands(); };
 $("#fCc").onchange=e=>{ LS.set("fCc",e.target.value); renderCands(); };
