@@ -98,7 +98,9 @@
   .chip.g{color:var(--accent);border-color:#2c4a41}
   .chip.y{color:var(--accent2);border-color:#4a412c}
   .chip.r{color:var(--warn);border-color:#4a2c2c}
-  .chip.tag{color:#c9b8ff;border-color:#3d3560}
+  .chip.tag{color:var(--tc,#c9b8ff);border-color:var(--tb,#3d3560);background:color-mix(in srgb,var(--tc,#c9b8ff) 8%,transparent)}
+  .gt0{--tc:#ffb86b;--tb:#5a4225}.gt1{--tc:#ff8fa3;--tb:#5c2e3a}.gt2{--tc:#6bd5ff;--tb:#274b5c}.gt3{--tc:#c9b8ff;--tb:#3d3560}.gt4{--tc:#7be3b1;--tb:#2c4a41}.gt5{--tc:#8fb8ff;--tb:#2e4066}.gt6{--tc:#b7e36b;--tb:#3f5226}.gt7{--tc:#e07f7f;--tb:#5a2c2c}.gtown{--tc:#e8e8e8;--tb:#5a5a5a}
+  .chip.sug.gt0,.chip.sug.gt1,.chip.sug.gt2,.chip.sug.gt3,.chip.sug.gt4,.chip.sug.gt5,.chip.sug.gt6,.chip.sug.gt7,.chip.sug.gtown{color:var(--tc);border-color:var(--tb)}
   .tags{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
   #tagPop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-height:70vh;overflow:auto;font-size:12px}
   #tagPop .tph{display:flex;justify-content:space-between;align-items:center;gap:8px} #tagPop .tags{margin-top:6px} #tagPop .chip{cursor:pointer}
@@ -176,6 +178,12 @@
   details.side summary::-webkit-details-marker{display:none}
   details.side summary h2{display:inline;margin:0}
   details.side summary::before{content:"▾ ";color:var(--dim);font-size:10px} details.side:not([open]) summary::before{content:"▸ "}
+  .npRow h2{color:var(--accent)}
+  details.info{border-left:3px solid #2e4066;padding-left:10px} details.info summary{color:#8fb8ff}
+  details.side{border-left:3px solid var(--line);padding-left:10px}
+  #dWeights{border-left-color:#4a412c} #dWeights h2{color:var(--accent2)}
+  #dTagList{border-left-color:#3d3560} #dTagList h2{color:#c9b8ff}
+  #dHist{border-left-color:#5c2e3a} #dHist h2{color:#ff8fa3}
   #mobileNow{display:none}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(92vw,560px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
   #toast.on{opacity:1}
@@ -859,7 +867,7 @@ function renderDeck(force){
   $("#deck").innerHTML=`<div class="row"><img src="${esc(t.img)}" alt=""><div><div class="t">${esc(t.name)}${t.na?` <span class="na" title="Spotifyで再生できない曲（配信停止・地域制限など）。候補には出しません">リンク切れ</span>`:""}</div><div class="a">${esc(arts(t))}${ccSpan(t.id)}</div>${(()=>{ const gl=genreList(t.id,labelMap()); return gl.length?`<div class="gps">${gl.slice(0,4).map(x=>genrePill(x,true)).join("")}</div>`:""; })()}<div class="muted">${esc(t.album)} ${t.year||""}${pcSpan(t.id)}${(()=>{ const l=labelOf(t.id,labelMap()); return l?` · ${esc(cut(l,32))}`:""; })()}</div>${pls.length?`<div class="muted" title="${esc(pls.join("、"))}">収録 ${pls.length} PL：${esc(cut(pls.join("、"),42))}</div>`:""}${aff&&(aff.en!=null||aff.da!=null)?`<div class="muted">エネルギー${fv2(aff.en)} ダンス${fv2(aff.da)} 明るさ${fv2(aff.va)}</div>`:""}</div></div>
    <div class="bk"><span class="big">${m.bpm?m.bpm.toFixed(1):"—"}</span><span class="muted">BPM</span><span class="big k">${m.key||"—"}</span><span class="muted">${m.genre?esc(m.genre):""} ${m.src?"("+(SRC_LABEL[m.src]||m.src)+(m.kSrc&&m.kSrc!==m.src?" / キー: "+(SRC_LABEL[m.kSrc]||m.kSrc):"")+(m.bSrc&&m.bSrc!==m.src?" / BPM: "+(SRC_LABEL[m.bSrc]||m.bSrc):"")+")":""}${m.src==="rekordbox"&&m.rbName&&norm(m.rbName)!==norm(t.name)?` <span class="muted" title="rekordbox のこの曲と照合しました">← rekordbox「${esc(m.rbName)}」</span>`:""}</span></div>
    <div class="bk"><input id="eBpm" placeholder="BPM" value="${m.bpm||""}"><input id="eKey" placeholder="キー 8A/Am" value="${m.key||""}"><input id="eGenre" placeholder="ジャンル" value="${m.genre?esc(m.genre):""}" list="genreList" title="ジャンルを自分で選んで直す（候補から選ぶか書き換えて保存。手入力した値は自動取得で上書きされません）"><button class="sm" id="saveMeta">保存</button><button class="sm" id="tap">TAP</button><button class="sm" data-tagbtn="${t.id}" title="この曲にタグ・評価を付ける">＃</button><button class="sm" data-p="${t.id}" title="Spotifyで再生">▶ 再生</button><button class="sm" data-c="${t.id}" title="曲名をコピー">⎘ コピー</button><button class="sm" data-lyr="${t.id}" title="曲名とアーティスト名で歌詞を検索（別のタブで開く。アプリでは歌詞を取得しない）">歌詞 ↗</button>${undo}<span class="muted" id="tapv"></span></div>
-   <div class="tags" id="deckTags">${tagsOf(t.id).map(x=>`<span class="chip tag">#${esc(x)}<button data-deltag="${esc(x)}" title="外す">×</button></span>`).join("")}</div>
+   <div class="tags" id="deckTags">${tagsOf(t.id).map(x=>`<span class="chip tag ${tagGrp(x)}">#${esc(x)}<button data-deltag="${esc(x)}" title="外す">×</button></span>`).join("")}</div>
    <div class="bk rateRow" id="deckRate"><span class="muted">評価</span>${starsEdit(t.id,"data-rate")}<span class="muted kh" style="font-size:11px">1〜5キー</span></div>
    <datalist id="tagList">${[...new Set([...allTags(),...PRESET_ALL])].map(x=>`<option value="${esc(x)}">`).join("")}</datalist><datalist id="genreList">${(()=>{ const {disp}=genreCounts(labelMap()); return Object.values(disp).sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${esc(x)}">`).join(""); })()}</datalist>`;
   fillLabels([t.id]);
@@ -958,6 +966,8 @@ const UP_TAGS=["Banger","Anthem","Crowd Pleaser","Big Drop","Euphoric","Hard","P
 const DOWN_TAGS=["Cool Down","Tool","Transition","Chill","Deep","Closing","After Hours"]; // 落とす根拠タグ
 const slotOf=tg=>{ const ix=tg.map(t=>TIME_TAGS.indexOf(t)).filter(i=>i>=0); return ix.length?Math.min(...ix):-1; };  // タグ一覧→時間帯の段階（無ければ -1）
 const origTags=()=>allTags().filter(t=>!PRESET_ALL.includes(t));  // 自分で作ったタグ（定番タグ以外）
+const TAG_GRP={}; TAG_PRESET.forEach(([g,l],i)=>l.forEach(t=>TAG_GRP[t]="gt"+i));
+const tagGrp=t=>TAG_GRP[t]||"gtown";  // タグの種類→色クラス（gt0=時間帯 gt1=役割 gt2=要素 gt3=ムード gt4=版 gt5=場所 gt6=シーン gt7=除外 gtown=自分のタグ）
 const MOOD_TAGS=TAG_PRESET[3][1];  // ムードタグ（Dark/Groovy/Euphoric/Emotional/Chill/Funky/Hard/Deep）
 const VENUE_TAGS=(TAG_PRESET.find(g=>g[0]==="場所")||[])[1]||[];  // 場所タグ（前提フィルタ用）
 const MOOD_NEAR=[["Groovy","Funky"],["Euphoric","Uplifting"]]; // 近いムード
@@ -982,10 +992,10 @@ function renderTagList(){ const box=$("#tagListBox"); if(!box) return; if(later(
   ids.sort(sort==="bpm"?(a,b)=>bpm(a)-bpm(b):sort==="name"?(a,b)=>S.tracks[a].name.localeCompare(S.tracks[b].name,"ja"):(a,b)=>(S.tags[b].at||0)-(S.tags[a].at||0));
   $("#tagListN").textContent=all.length?`${Object.keys(S.tags).filter(id=>S.tracks[id]&&tagsOf(id).length).length}曲`:"";
   if(!all.length){ box.innerHTML=`<div class="muted">まだタグを付けた曲がありません（デッキの「＋タグ」か候補の「＃」で付けられます）</div>`; return; }
-  box.innerHTML=`<div class="tlh"><span class="chip${sel?"":" on"}" data-tlt="">すべて</span>${all.map(t=>`<span class="chip tag${t===sel?" on":""}" data-tlt="${esc(t)}">#${esc(t)} ${n[t]}</span>`).join("")}
+  box.innerHTML=`<div class="tlh"><span class="chip${sel?"":" on"}" data-tlt="">すべて</span>${all.map(t=>`<span class="chip tag ${tagGrp(t)}${t===sel?" on":""}" data-tlt="${esc(t)}">#${esc(t)} ${n[t]}</span>`).join("")}
     <select id="tagListSort" title="並び順"><option value="new"${sort==="new"?" selected":""}>付けた順</option><option value="bpm"${sort==="bpm"?" selected":""}>BPM順</option><option value="name"${sort==="name"?" selected":""}>曲名順</option></select></div>`+
     ids.map(id=>{ const t=S.tracks[id], m=S.meta[id]||{};
-      return `<div class="tl${id===S.now?" cur":""}" data-tln="${id}" title="押すとNowにする"><span class="nm">${esc(t.name)} <span class="muted">— ${esc(arts(t))}</span>${t.na?` <span class="na">リンク切れ</span>`:""}${sel?"":`<span class="tg">${tagsOf(id).map(x=>"#"+esc(x)).join(" ")}</span>`}</span><span class="m">${m.bpm?m.bpm.toFixed(1):"—"} ${m.key||""}</span></div>`; }).join(""); }
+      return `<div class="tl${id===S.now?" cur":""}" data-tln="${id}" title="押すとNowにする"><span class="nm">${esc(t.name)} <span class="muted">— ${esc(arts(t))}</span>${t.na?` <span class="na">リンク切れ</span>`:""}${sel?"":`<span class="tg">${tagsOf(id).map(x=>`<span class="${tagGrp(x)}" style="color:var(--tc)">#${esc(x)}</span>`).join(" ")}</span>`}</span><span class="m">${m.bpm?m.bpm.toFixed(1):"—"} ${m.key||""}</span></div>`; }).join(""); }
 function addTag(id,x){ const t=cleanTag(x); if(!t||tagsOf(id).includes(t)) return; setTags(id,[...tagsOf(id),t]); }
 function delTag(id,x){ setTags(id,tagsOf(id).filter(t=>t!==x)); }
 // 候補の曲にタグを付ける小窓（候補の「＃」か、候補のタグのチップを押すと開く）。候補欄の外に置くので、描き直しても閉じない
@@ -997,11 +1007,11 @@ function placeTagPop(){ const el=$("#tagPop"), a=tagPopAnchor; if(el.hidden||!a)
 function closeTagPop(){ tagPopId=null; tagPopAnchor=null; $("#tagPop").hidden=true; }
 function renderTagPop(){ const id=tagPopId, t=S.tracks[id]; if(!t){ closeTagPop(); return; }
   const cur=tagsOf(id), inp=$("#tagPopIn"), val=inp?.value||"", had=document.activeElement===inp;
-  const chip=x=>cur.includes(x)?`<span class="chip tag g" data-tpdel="${esc(x)}" title="外す">#${esc(x)}</span>`:`<span class="chip sug" data-tpadd="${esc(x)}" title="このタグを付ける">＋${esc(x)}</span>`;
+  const chip=x=>cur.includes(x)?`<span class="chip tag ${tagGrp(x)}" data-tpdel="${esc(x)}" title="外す">#${esc(x)}</span>`:`<span class="chip sug ${tagGrp(x)}" data-tpadd="${esc(x)}" title="このタグを付ける">＋${esc(x)}</span>`;
   const used=allTags().filter(x=>!cur.includes(x)&&!PRESET_ALL.includes(x)).slice(0,10);
   $("#tagPop").innerHTML=`<div class="tph"><b>${esc(cut(t.name,38))}</b><button class="sm" data-tpclose title="閉じる（Esc）">×</button></div>
    <div class="rateRow"><span class="muted">評価</span>${starsEdit(id,"data-tprate")}</div>
-   <div class="tags">${cur.map(x=>`<span class="chip tag">#${esc(x)}<button data-tpdel="${esc(x)}" title="外す">×</button></span>`).join("")}<input id="tagPopIn" placeholder="＋タグ（Enter）" autocomplete="off"></div>
+   <div class="tags">${cur.map(x=>`<span class="chip tag ${tagGrp(x)}">#${esc(x)}<button data-tpdel="${esc(x)}" title="外す">×</button></span>`).join("")}<input id="tagPopIn" placeholder="＋タグ（Enter）" autocomplete="off"></div>
    ${used.length?`<div class="tpg"><span class="muted">自分の</span>${used.map(chip).join("")}</div>`:""}
    ${TAG_PRESET.map(([g,l])=>`<div class="tpg"><span class="muted">${g}</span>${l.map(chip).join("")}</div>`).join("")}`;
   const ni=$("#tagPopIn"); ni.value=val; if(had) ni.focus();
@@ -1030,7 +1040,7 @@ function renderGenreFilter(){ const el=$("#fGenre"); if(!el || document.activeEl
   if(sig===genreSig && el.options.length>1) return; genreSig=sig;
   const cur=LS.get("fGenre",""), {cnt,disp}=genreCounts(labelMap());
   const man=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) man.add(n); });
-  const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || man.has(n)).sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)||a.localeCompare(b)).slice(0,80);
+  const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || man.has(n)).sort((a,b)=>a.localeCompare(b)).slice(0,80);  // ジャンルはABC順（件数順は選びづらいため 2026-12-21）
   el.innerHTML=`<option value="">指定なし</option>`+list.map(n=>`<option value="${esc(n)}"${n===cur?" selected":""}>${esc(disp[n]||n)}（${cnt[n]||0}）</option>`).join("")+(cur&&!list.includes(cur)?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:""); }
 function refresh(){ renderDeck(); renderHist(); renderCands(); renderInfo(); renderGenreFilter(); if($("#dTagList")?.open) renderTagList(); }
 
