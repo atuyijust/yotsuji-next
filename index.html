@@ -79,6 +79,11 @@
   .cand .sub .yr.g{color:var(--accent);font-weight:600} .cand .sub .yr.y{color:var(--accent2)}
   .cand .cc{white-space:nowrap} .cand .cc.g{color:var(--accent);font-weight:600} #deck .a .cc{color:var(--dim);font-size:.9em;white-space:nowrap}
   .cand .sub .gen{color:var(--accent2)} .cand .sub .af{cursor:help}
+  .mtr{display:inline-flex;align-items:center;gap:4px} .mtr i{font:600 9px var(--mono);font-style:normal;color:var(--dim);letter-spacing:.05em}
+  .mtr .bar{display:inline-block;width:52px;height:5px;background:#2a2f33;border-radius:3px;overflow:hidden}
+  .mtr .bar>span{display:block;height:100%;background:#c9b8ff;border-radius:3px}
+  .mtr b{font:600 10px var(--mono);color:var(--text);min-width:16px}
+  .mtr.e .bar>span{background:#7fe0c2} .mtr.d .bar>span{background:#6bd5ff} .mtr.v .bar>span{background:#e0c27f}
   .gp{display:inline-block;font:600 11px/1.5 system-ui,sans-serif;padding:0 7px;border-radius:9px;margin-left:5px;vertical-align:2px;white-space:nowrap;
     color:hsl(var(--h) 70% 72%);background:hsl(var(--h) 45% 20% / .55);border:1px solid hsl(var(--h) 45% 38%)}
   .na{font:600 10px var(--mono);color:var(--warn);border:1px solid var(--warn);border-radius:3px;padding:0 4px;vertical-align:3px}
@@ -898,9 +903,10 @@ function labelOf(id,lm){ const e=S.ex[id], t=S.tracks[id];
   return e?.sp?.label || e?.dz?.album?.label || (t?.albumId&&lm[t.albumId]) || (t?.albumId&&S.alb[t.albumId]) || S.meta[id]?.af?.lbl || S.dg[id]?.label?.[0] || ""; }
 const cut=(x,n)=>x.length>n?x.slice(0,n-1)+"…":x;
 function subLine(id,lm,yv){ const t=S.tracks[id], a=S.meta[id]?.af; const p=[], q=[];
-  const yr=yearOf(id); if(t.dur) p.push(fmtDur(t.dur)); if(yr) p.push(yv?`<span class="yr ${yv[0]}" title="${yv[1]}（加点）">${yr}</span>`:yr); if(t.pop!=null) p.push("POP "+t.pop); if(S.playCnt[id]) p.push("Now×"+S.playCnt[id]); const l=labelOf(id,lm); if(l) p.push(esc(cut(l,28)));
-  if(a && (a.en!=null||a.da!=null||a.va!=null)){ const f=v=>v==null?"–":Math.round(v*100);
-    q.push(`<span class="af" title="エネルギー / ダンス度 / 明るさ（0〜100）">E${f(a.en)} D${f(a.da)} V${f(a.va)}</span>`); }
+  const mtr=(cls,lb,v,tip)=>`<span class="mtr ${cls}" title="${tip}（0〜100）"><i>${lb}</i><span class="bar"><span style="width:${v??0}%"></span></span><b>${v??"–"}</b></span>`;
+  const yr=yearOf(id); if(t.dur) p.push(fmtDur(t.dur)); if(yr) p.push(yv?`<span class="yr ${yv[0]}" title="${yv[1]}（加点）">${yr}</span>`:yr); if(t.pop!=null) p.push(mtr("pop","POP",t.pop,"Spotify人気度")); if(S.playCnt[id]) p.push("Now×"+S.playCnt[id]); const l=labelOf(id,lm); if(l) p.push(esc(cut(l,28)));
+  if(a && (a.en!=null||a.da!=null||a.va!=null)){ const f=v=>v==null?null:Math.round(v*100);
+    q.push(`<span class="af">${mtr("e","E",f(a.en),"エネルギー")} ${mtr("d","D",f(a.da),"ダンス度")} ${mtr("v","V",f(a.va),"明るさ")}</span>`); }
   return (p.length?`<div class="sub">${p.join(" · ")}</div>`:"")+(q.length?`<div class="sub">${q.join(" · ")}</div>`:""); }
 let albRunning=false;
 // 候補とNow Playingのレーベル表示用：レーベルが分からない曲のアルバムをまとめてSpotifyから取得し、アルバムIDでキャッシュする
