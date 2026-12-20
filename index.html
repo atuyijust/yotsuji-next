@@ -107,8 +107,8 @@
   .gt0{--tc:#ffb86b;--tb:#5a4225}.gt1{--tc:#ff8fa3;--tb:#5c2e3a}.gt2{--tc:#6bd5ff;--tb:#274b5c}.gt3{--tc:#c9b8ff;--tb:#3d3560}.gt4{--tc:#7be3b1;--tb:#2c4a41}.gt5{--tc:#8fb8ff;--tb:#2e4066}.gt6{--tc:#b7e36b;--tb:#3f5226}.gt7{--tc:#e07f7f;--tb:#5a2c2c}.gtown{--tc:#e8e8e8;--tb:#5a5a5a}
   .chip.sug.gt0,.chip.sug.gt1,.chip.sug.gt2,.chip.sug.gt3,.chip.sug.gt4,.chip.sug.gt5,.chip.sug.gt6,.chip.sug.gt7,.chip.sug.gtown{color:var(--tc);border-color:var(--tb)}
   .tags{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
-  #tagPop,#genrePop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-height:70vh;overflow:auto;font-size:12px}
-  #tagPop .tph,#genrePop .tph{display:flex;justify-content:space-between;align-items:center;gap:8px} #tagPop .tags,#genrePop .tags{margin-top:6px} #tagPop .chip,#genrePop .chip{cursor:pointer}
+  #tagPop,#genrePop,#ftgPop{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.55);max-height:70vh;overflow:auto;font-size:12px}
+  #tagPop .tph,#genrePop .tph,#ftgPop .tph{display:flex;justify-content:space-between;align-items:center;gap:8px} .ftgrow{display:flex;align-items:center;gap:8px;margin:5px 0} .ftgrow>span{width:58px;flex:none;color:var(--dim)} .ftgrow select{flex:1;min-width:0} #tagPop .tags,#genrePop .tags{margin-top:6px} #tagPop .chip,#genrePop .chip{cursor:pointer}
   #tagPop .tpg{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:5px} #tagPop .tpg>.muted{width:44px;flex:none}
   .cand .chip.tag{cursor:pointer}
   .stars{display:inline-flex;gap:1px} .stars .st{background:none;border:0;padding:0 2px;font-size:18px;line-height:1;color:var(--dim);opacity:.45;cursor:pointer}
@@ -302,7 +302,7 @@
         <span class="dual"><input type="range" id="popMin" min="0" max="100" step="5" value="0" aria-label="POPの下限"><input type="range" id="popMax" min="0" max="100" step="5" value="100" aria-label="POPの上限"></span>
         <b id="popVal">すべて</b></span>
       <label class="ck" hidden title="アーティストの国（MusicBrainz）で候補を絞る。絞り込み中は国が分からない曲を出さない">国 <select id="fCc"></select></label>
-      <span id="fTagGrp"></span>
+      <button id="fTagBtn" class="sm" type="button">タグ</button>
       <label class="ck" title="今夜の場所（前提フィルタ）。選ぶと全モードで、その場所タグが付いた曲だけを候補に出す。付いた曲が無ければ参考表示に回す">場所 <select id="fVenue"></select></label>
       <label class="ck" title="このジャンルの曲だけ候補に出す。ジャンルはNowの曲の欄（BPM・キーの横）で手入力で直せます">ジャンル <select id="fGenre"></select></label>
       <label class="ck">コピー内容
@@ -313,6 +313,7 @@
     </div>
     <div id="tagPop" hidden role="dialog" aria-label="タグを付ける"></div>
     <div id="genrePop" hidden role="dialog" aria-label="ジャンルを付ける"></div>
+    <div id="ftgPop" hidden role="dialog" aria-label="タグで絞る"><div class="tph"><b>タグで絞る</b><button class="sm" id="ftgClear" type="button">クリア</button></div><div class="muted">種類ごとに1つまで。複数種類はAND</div><div id="ftgRows"></div></div>
     <button id="toTop" title="候補の先頭へ（Home）" aria-label="候補の先頭へ">↑ 先頭へ</button>
     <div id="cands"><div class="empty">ライブラリを読み込み、Now Playingを決めると候補が並びます。</div></div>
   </section>
@@ -1043,6 +1044,12 @@ function placeGenrePop(){ const el=$("#genrePop"), a=genrePopAnchor; if(el.hidde
   el.style.width=w+"px"; el.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+"px"; const h=el.offsetHeight;
   el.style.top=(r.bottom+6+h>innerHeight ? Math.max(8,r.top-6-h) : r.bottom+6)+"px"; }
 function closeGenrePop(){ genrePopId=null; genrePopAnchor=null; $("#genrePop").hidden=true; }
+let ftgAnchor=null;
+function openFtgPop(anchor){ closeTagPop(); closeGenrePop(); ftgAnchor=anchor; renderFtgRows(allTags().sort(tagSort),ftgGet()); const el=$("#ftgPop"); el.hidden=false; placeFtgPop(); }
+function placeFtgPop(){ const el=$("#ftgPop"), a=ftgAnchor; if(el.hidden||!a) return; const r=a.getBoundingClientRect(), w=Math.min(320,innerWidth-16);
+  el.style.width=w+"px"; el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; const h=el.offsetHeight;
+  el.style.top=(r.bottom+6+h>innerHeight ? Math.max(8,r.top-6-h) : r.bottom+6)+"px"; }
+function closeFtgPop(){ ftgAnchor=null; const el=$("#ftgPop"); if(el) el.hidden=true; }
 function renderGenrePop(){ const id=genrePopId, t=S.tracks[id]; if(!t){ closeGenrePop(); return; }
   const cur=manualGenres(id), curN=new Set(cur.map(normGenre)), inp=$("#genrePopIn"), val=inp?.value||"", had=document.activeElement===inp;
   const lm=labelMap(), {cnt,disp}=genreCounts(lm);
@@ -1066,15 +1073,18 @@ $("#genrePop").addEventListener("click",e=>{ e.stopPropagation(); const id=genre
   const tg=e.target.closest("[data-gptgl]");
   if(e.target.closest("[data-gpclose]")) closeGenrePop(); else if(tg) toggleGenre(id,tg.dataset.gptgl); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && genrePopId){ closeGenrePop(); } });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#ftgPop").hidden){ closeFtgPop(); } });
 window.addEventListener("resize",()=>placeGenrePop());
 let tagFilterSig="";
 const ftgGet=()=>LS.get("fTagGrp",{})||{};
+function renderFtgRows(all,sel){ const box=$("#ftgRows"); if(!box) return;
+  const one=(label,ts)=>ts.length?`<div class="ftgrow"><span>${label}</span><select data-ftg="${esc(label)}"><option value="">指定なし</option>${ts.map(t=>`<option${t===sel[label]?" selected":""}>${esc(t)}</option>`).join("")}</select></div>`:"";
+  box.innerHTML=TAG_PRESET.filter(([g])=>g!=="除外").map(([g,l])=>one(g,all.filter(t=>l.includes(t)))).join("")+one("自分のタグ",all.filter(t=>!PRESET_ALL.includes(t))); }
 function renderTagFilter(){ const all=allTags().sort(tagSort); const sel=ftgGet(), cur=LS.get("fTag","");
   if(cur){ const g=(TAG_PRESET.find(([,l])=>l.includes(cur))||[])[0]||"自分のタグ"; if(!sel[g]) sel[g]=cur; LS.set("fTagGrp",sel); LS.set("fTag",""); }
+  const actN=Object.values(sel).filter(Boolean).length, fb=$("#fTagBtn"); if(fb) fb.textContent=actN?`タグ（${actN}）`:"タグ";
   const sig=all.join(" ")+"|"+JSON.stringify(sel);
-  if(sig!==tagFilterSig){ tagFilterSig=sig; renderTagList(); const box=$("#fTagGrp");
-    if(box){ const one=(label,ts)=>ts.length?`<label class="ck" title="この種類のタグで候補を絞る（種類ごとに1つまで、複数種類はAND）">${label} <select data-ftg="${esc(label)}"><option value="">指定なし</option>${ts.map(t=>`<option${t===sel[label]?" selected":""}>${esc(t)}</option>`).join("")}</select></label>`:"";
-      box.innerHTML=TAG_PRESET.filter(([g])=>g!=="除外").map(([g,l])=>one(g,all.filter(t=>l.includes(t)))).join("")+one("自分のタグ",all.filter(t=>!PRESET_ALL.includes(t))); } }
+  if(sig!==tagFilterSig){ tagFilterSig=sig; renderTagList(); if($("#ftgPop")?.hidden!==false) renderFtgRows(all,sel); }
   const ve=$("#fVenue"); if(ve){ const vc=LS.get("fVenue",""); ve.innerHTML=`<option value="">指定なし</option>`+VENUE_TAGS.map(t=>`<option${t===vc?" selected":""}>${esc(t)}</option>`).join(""); } renderGenreFilter(); }
 // ジャンル絞り込み（ピックアップ）の選択肢: 候補プール（PL内＋お気に入り）の曲で使われているジャンルを数える
 let genreSig="", gCache=null, gCacheSig="";
@@ -1088,7 +1098,7 @@ function renderGenreFilter(){ const el=$("#fGenre"); if(!el || document.activeEl
   if(sig===genreSig && el.options.length>1) return; genreSig=sig;
   const cur=LS.get("fGenre",""), {cnt,disp}=genreCounts(labelMap());
   const man=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) man.add(n); });
-  const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || man.has(n)).sort((a,b)=>a.localeCompare(b)).slice(0,80);  // ジャンルはABC順（件数順は選びづらいため 2026-12-21）
+  const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || man.has(n)).sort((a,b)=>a.localeCompare(b));  // ジャンルはABC順・上限なし（2026-12-21）
   el.innerHTML=`<option value="">指定なし</option>`+list.map(n=>`<option value="${esc(n)}"${n===cur?" selected":""}>${esc(disp[n]||n)}（${cnt[n]||0}）</option>`).join("")+(cur&&!list.includes(cur)?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:""); }
 function refresh(){ renderDeck(); renderHist(); renderCands(); renderInfo(); renderGenreFilter(); renderTagFilter(); if($("#dTagList")?.open) renderTagList(); }
 
@@ -1829,6 +1839,10 @@ document.addEventListener("click",e=>{
   const gb=e.target.closest("[data-genrebtn]");
   if(gb){ const id=gb.dataset.genrebtn; if(genrePopId===id) closeGenrePop(); else openGenrePop(id,gb); return; }
   if(genrePopId && !e.target.closest("#genrePop")) closeGenrePop();
+  const fb=e.target.closest("#fTagBtn");
+  if(fb){ if($("#ftgPop").hidden) openFtgPop(fb); else closeFtgPop(); return; }
+  if(e.target.closest("#ftgClear")){ LS.set("fTagGrp",{}); renderTagFilter(); renderCands(); return; }
+  if(!$("#ftgPop").hidden && !e.target.closest("#ftgPop")) closeFtgPop();
   if(e.target.closest("#moreCands")){ candLimit+=60; renderCands(true); return; }
   const b=e.target.closest("[data-q],[data-p],[data-n],[data-c],[data-v]"); if(!b) return;
   if(b.dataset.v){ const [src,kind,i]=b.dataset.v.split(":"); const x=S.ex[src]?.sp?.[kind]?.[+i]; if(x){ if(!S.tracks[x.id]) S.tracks[x.id]=x; setNow(x.id); } }
@@ -1896,7 +1910,7 @@ for(const id of ["popMin","popMax"]){ const el=$("#"+id);
   el.oninput=()=>{ const lo=$("#popMin"), hi=$("#popMax"); if(+lo.value>+hi.value){ if(id==="popMin") lo.value=hi.value; else hi.value=lo.value; } popShow(); };
   el.onchange=()=>{ LS.set("popMin",+$("#popMin").value); LS.set("popMax",+$("#popMax").value); renderCands(); }; }
 $(".dual").ondblclick=()=>{ $("#popMin").value=0; $("#popMax").value=100; popShow(); LS.set("popMin",0); LS.set("popMax",100); renderCands(); };
-$("#fTagGrp").addEventListener("change",e=>{ const s=e.target.closest("[data-ftg]"); if(!s) return; const sel=ftgGet(); if(s.value) sel[s.dataset.ftg]=s.value; else delete sel[s.dataset.ftg]; LS.set("fTagGrp",sel); renderCands(); });
+$("#ftgPop").addEventListener("change",e=>{ const s=e.target.closest("[data-ftg]"); if(!s) return; const sel=ftgGet(); if(s.value) sel[s.dataset.ftg]=s.value; else delete sel[s.dataset.ftg]; LS.set("fTagGrp",sel); renderTagFilter(); renderCands(); });
 $("#fVenue").onchange=e=>{ LS.set("fVenue",e.target.value); renderCands(); };
 $("#fGenre").onchange=e=>{ LS.set("fGenre",e.target.value); renderCands(); };
 $("#fCc").onchange=e=>{ LS.set("fCc",e.target.value); renderCands(); };
