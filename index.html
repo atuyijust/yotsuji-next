@@ -1047,18 +1047,20 @@ function renderGenrePop(){ const id=genrePopId, t=S.tracks[id]; if(!t){ closeGen
   const cur=manualGenres(id), curN=new Set(cur.map(normGenre)), inp=$("#genrePopIn"), val=inp?.value||"", had=document.activeElement===inp;
   const lm=labelMap(), {cnt,disp}=genreCounts(lm);
   const manAll=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) manAll.add(n); });
-  const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || manAll.has(n) || curN.has(n)).sort((a,b)=>a.localeCompare(b)).slice(0,120);
+  const q=normGenre(val), ql=val.toLowerCase();
+  const list=Object.keys(cnt).filter(n=>(cnt[n]>=2 || manAll.has(n) || curN.has(n)) && (!q || n.includes(q) || (disp[n]||"").toLowerCase().includes(ql))).sort((a,b)=>a.localeCompare(b)).slice(0,400);
   const names=new Map(list.map(n=>[n,disp[n]||n])); for(const x of cur) if(!names.has(normGenre(x))) names.set(normGenre(x),x);
   const auto=[...genreSet(id,lm)].filter(n=>!curN.has(n));
   $("#genrePop").innerHTML=`<div class="tph"><b>${esc(cut(t.name,38))}</b><button class="sm" data-gpclose title="閉じる（Esc）">×</button></div>
    <div class="muted">ジャンル（複数選べます。押すと付け外し）</div>
    <div class="tags">${[...names.entries()].map(([n,d])=>`<span class="chip${curN.has(n)?" g":" sug"}" data-gptgl="${esc(d)}" title="${curN.has(n)?"外す":"付ける"}">${curN.has(n)?"✓":"＋"}${esc(d)}${cnt[n]?` ${cnt[n]}`:""}</span>`).join("")}</div>
-   <div class="tags"><input id="genrePopIn" placeholder="＋新しいジャンル（Enter）" autocomplete="off"></div>
+   <div class="tags"><input id="genrePopIn" placeholder="絞り込み／新しいジャンルはEnterで追加" autocomplete="off" style="width:100%"></div>
    ${auto.length?`<div class="muted" style="margin-top:6px">自動判定（アーティスト由来・変更不可）: ${auto.slice(0,8).map(x=>esc(disp[x]||x)).join(" / ")}</div>`:""}`;
   const ni=$("#genrePopIn"); ni.value=val; if(had) ni.focus();
   ni.onkeydown=e=>{ if(e.isComposing||e.keyCode===229) return; e.stopPropagation();
     if(e.key==="Enter"){ e.preventDefault(); const v=ni.value.replace(/[\/,;、]/g," ").trim().slice(0,30); if(v){ ni.value=""; toggleGenre(id,v); setTimeout(()=> $("#genrePopIn")?.focus(),0); } }
-    else if(e.key==="Escape"){ e.preventDefault(); closeGenrePop(); } }; }
+    else if(e.key==="Escape"){ e.preventDefault(); closeGenrePop(); } }; 
+  ni.oninput=e=>{ if(e.isComposing) return; renderGenrePop(); }; }
 $("#genrePop").addEventListener("click",e=>{ e.stopPropagation(); const id=genrePopId; if(!id) return;
   const tg=e.target.closest("[data-gptgl]");
   if(e.target.closest("[data-gpclose]")) closeGenrePop(); else if(tg) toggleGenre(id,tg.dataset.gptgl); });
