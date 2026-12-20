@@ -1048,11 +1048,12 @@ function renderGenrePop(){ const id=genrePopId, t=S.tracks[id]; if(!t){ closeGen
   const lm=labelMap(), {cnt,disp}=genreCounts(lm);
   const manAll=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) manAll.add(n); });
   const q=normGenre(val), ql=val.toLowerCase();
-  const list=Object.keys(cnt).filter(n=>(cnt[n]>=2 || manAll.has(n) || curN.has(n)) && (!q || n.includes(q) || (disp[n]||"").toLowerCase().includes(ql))).sort((a,b)=>a.localeCompare(b)).slice(0,400);
+  const total=Object.keys(cnt).filter(n=>cnt[n]>=2 || manAll.has(n) || curN.has(n)).length;
+  const list=Object.keys(cnt).filter(n=>(cnt[n]>=2 || manAll.has(n) || curN.has(n)) && (!q || n.includes(q) || (disp[n]||"").toLowerCase().includes(ql))).sort((a,b)=>a.localeCompare(b)).slice(0,1000);
   const names=new Map(list.map(n=>[n,disp[n]||n])); for(const x of cur) if(!names.has(normGenre(x))) names.set(normGenre(x),x);
   const auto=[...genreSet(id,lm)].filter(n=>!curN.has(n));
   $("#genrePop").innerHTML=`<div class="tph"><b>${esc(cut(t.name,38))}</b><button class="sm" data-gpclose title="閉じる（Esc）">×</button></div>
-   <div class="muted">ジャンル（複数選べます。押すと付け外し）</div>
+   <div class="muted">ジャンル全${total}件（複数選べます。押すと付け外し）</div>
    <div class="tags">${[...names.entries()].map(([n,d])=>`<span class="chip${curN.has(n)?" g":" sug"}" data-gptgl="${esc(d)}" title="${curN.has(n)?"外す":"付ける"}">${curN.has(n)?"✓":"＋"}${esc(d)}${cnt[n]?` ${cnt[n]}`:""}</span>`).join("")}</div>
    <div class="tags"><input id="genrePopIn" placeholder="絞り込み／新しいジャンルはEnterで追加" autocomplete="off" style="width:100%"></div>
    ${auto.length?`<div class="muted" style="margin-top:6px">自動判定（アーティスト由来・変更不可）: ${auto.slice(0,8).map(x=>esc(disp[x]||x)).join(" / ")}</div>`:""}`;
