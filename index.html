@@ -968,6 +968,8 @@ const slotOf=tg=>{ const ix=tg.map(t=>TIME_TAGS.indexOf(t)).filter(i=>i>=0); ret
 const origTags=()=>allTags().filter(t=>!PRESET_ALL.includes(t));  // 自分で作ったタグ（定番タグ以外）
 const TAG_GRP={}; TAG_PRESET.forEach(([g,l],i)=>l.forEach(t=>TAG_GRP[t]="gt"+i));
 const tagGrp=t=>TAG_GRP[t]||"gtown";  // タグの種類→色クラス（gt0=時間帯 gt1=役割 gt2=要素 gt3=ムード gt4=版 gt5=場所 gt6=シーン gt7=除外 gtown=自分のタグ）
+const TAG_ORD={}; TAG_PRESET.forEach(([g,l],gi)=>l.forEach((t,ti)=>TAG_ORD[t]=gi*1000+ti));
+const tagSort=(a,b)=>(TAG_ORD[a]??9000)-(TAG_ORD[b]??9000)||a.localeCompare(b);  // フィルターの並び: 種類順→定番の定義順、自分のタグは最後に名前順
 const MOOD_TAGS=TAG_PRESET[3][1];  // ムードタグ（Dark/Groovy/Euphoric/Emotional/Chill/Funky/Hard/Deep）
 const VENUE_TAGS=(TAG_PRESET.find(g=>g[0]==="場所")||[])[1]||[];  // 場所タグ（前提フィルタ用）
 const MOOD_NEAR=[["Groovy","Funky"],["Euphoric","Uplifting"]]; // 近いムード
@@ -985,7 +987,7 @@ function allTags(){ const n={}; for(const v of Object.values(S.tags)) for(const 
 function setTags(id,list){ const t=[...new Set(list.map(cleanTag).filter(Boolean))]; S.tags[id]={t,at:Date.now()}; DB.set("tags",S.tags); if(id!==S.now) candHold=true; renderTagFilter(); refresh(); renderDeck(true); if(tagPopId===id) renderTagPop(); autoSync(); }
 // タグを付けた曲の一覧（左ペイン「タグの曲」）。タグを選ぶとその曲だけ、「すべて」はタグ付きの曲全部。曲を押すとNowへ
 function renderTagList(){ const box=$("#tagListBox"); if(!box) return; if(later(renderTagList)) return;
-  const all=allTags(), cur=LS.get("tagListTag",""), sort=LS.get("tagListSort","new"), sel=all.includes(cur)?cur:"";
+  const all=allTags().sort(tagSort), cur=LS.get("tagListTag",""), sort=LS.get("tagListSort","new"), sel=all.includes(cur)?cur:"";
   const n={}; for(const v of Object.values(S.tags)) for(const t of v.t||[]) n[t]=(n[t]||0)+1;
   let ids=Object.keys(S.tags).filter(id=>S.tracks[id] && tagsOf(id).length && (!sel || tagsOf(id).includes(sel)));
   const bpm=id=>S.meta[id]?.bpm||999;
