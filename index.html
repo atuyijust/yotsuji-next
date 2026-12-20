@@ -297,6 +297,7 @@
       <label class="ck"><input type="checkbox" id="fKey"> キーが合う曲だけ</label>
       <label class="ck"><input type="checkbox" id="fArtist" checked> 同じアーティストを避ける</label>
       <label class="ck" title="アーティストの国が日本（MusicBrainz）の曲を候補から外す。国が分からない曲は出す"><input type="checkbox" id="fNoJp"> 日本を除外</label>
+      <label class="ck" title="タグが1つも付いていない曲だけ候補に出す"><input type="checkbox" id="fNoTag"> タグなしのみ</label>
       <label class="ck"><input type="checkbox" id="fHalf" checked> 倍／半分テンポも可</label>
       <span class="ck popf" title="Spotify人気度（POP）がこの範囲の曲だけ候補に出す。0〜100なら絞り込みなし（ダブルクリックで戻す）">POP
         <span class="dual"><input type="range" id="popMin" min="0" max="100" step="5" value="0" aria-label="POPの下限"><input type="range" id="popMax" min="0" max="100" step="5" value="100" aria-label="POPの上限"></span>
@@ -757,7 +758,7 @@ function suggest(){
   }
   const curBpm=bpmOf(cur), curKey=keyOf(cur), curGen=genOf(cur), curArt=new Set(S.tracks[cur]?.artists.map(a=>a.id)), curAf=afOf(cur);
   const lm=labelMap(), vctx={curAf, st:(M.af||M.snd)?afStats():{}, lm, curG:genreSet(cur,lm), curMood:moodOf(cur), mood:mode==="similar"};
-  const fB=+$("#fBpm").value, fK=$("#fKey").checked, fA=$("#fArtist").checked, half=$("#fHalf").checked, fNJ=$("#fNoJp")?.checked||false;
+  const fB=+$("#fBpm").value, fK=$("#fKey").checked, fA=$("#fArtist").checked, half=$("#fHalf").checked, fNJ=$("#fNoJp")?.checked||false, fNT=$("#fNoTag")?.checked||false;
   const [pMin,pMax]=popRange(), fPop=pMin>0||pMax<100;  // POPの範囲（人気度が分からない曲は絞り込み中は出さない）
   const W={flow:w("wFlow")*M.flow,co:w("wCo")*M.co,bpm:w("wBpm")*M.bpm,key:w("wKey")*M.key,gen:w("wGen")*M.gen,year:w("wYear")*(M.year??1),cc:w("wCc")*(M.cc??1),af:M.af,nov:M.nov,rnd:M.rnd,pop:M.pop,eng:M.eng,cross:M.cross||0,snd:M.snd||0,slot:M.slot||0,mood:M.mood||0};
   const seed=cur+":"+(S.seed||0);
@@ -774,7 +775,7 @@ function suggest(){
   for(const id of pool){
     if(played.has(id)) continue; const t=S.tracks[id]; if(!t || t.na) continue;
     if(fPop && (t.pop==null || t.pop<pMin || t.pop>pMax)) continue;
-    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(ftgSel.some(x=>!tg.includes(x))) continue; if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
+    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(ftgSel.some(x=>!tg.includes(x))) continue; if(fNT && tg.length) continue; if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
     const venueMiss=fVenue && !tg.includes(fVenue);  // 場所の前提に合わない曲は候補から外す（候補が空なら参考表示行き）
     const sameArt = t.artists.some(a=>curArt.has(a.id));
     if(fA && sameArt) continue;
@@ -934,7 +935,7 @@ function renderCands(keepSel){
   if(later(()=>renderCands(true))) return;
   if(!keepSel) sel=0;
   // Now・選び方・絞り込みが変わったときだけ60曲に戻す（裏での描き直しでは戻さない）
-  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,JSON.stringify(ftgGet()),LS.get("fGenre",""),LS.get("fCc",""),LS.get("fVenue",""),$("#fNoJp")?.checked?"nj":"",popRange().join("-")].join("|");
+  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,JSON.stringify(ftgGet()),LS.get("fGenre",""),LS.get("fCc",""),LS.get("fVenue",""),$("#fNoJp")?.checked?"nj":"",$("#fNoTag")?.checked?"nt":"",popRange().join("-")].join("|");
   if(ck!==candCtx){ candCtx=ck; candLimit=60; candHold=false; }
   const list=suggest();
   if(candHold && candOrder){ const pos=new Map(candOrder.map((id,i)=>[id,i])); list.sort((a,b)=>(pos.get(a.id)??1e9)-(pos.get(b.id)??1e9)); }
@@ -1900,7 +1901,7 @@ $("#btnCsv").onclick=e=>{ e.stopPropagation(); exportCsv(); };
 $("#btnClearHist").onclick=e=>{ e.stopPropagation(); S.hist=[]; LS.set("hist",[]); refresh(); };
 ["wFlow","wCo","wBpm","wKey","wGen","wYear","wCc"].forEach(id=>{ const el=$("#"+id); const sp=el.nextElementSibling; el.value=LS.get(id,el.value); sp.textContent=el.value;
   el.oninput=()=>{ sp.textContent=el.value; LS.set(id,el.value); renderCands(); }; });
-["fBpm","fKey","fArtist","fHalf","fNoJp"].forEach(id=>$("#"+id).onchange=renderCands);
+["fBpm","fKey","fArtist","fHalf","fNoJp","fNoTag"].forEach(id=>$("#"+id).onchange=renderCands);
 // POPの範囲スライダー（つまみ2つ。下限が上限を越えないように押し戻す）。動かしている間は表示だけ、離したら候補を出し直す
 function popRange(){ return [+$("#popMin").value, +$("#popMax").value]; }
 function popShow(){ const [a,b]=popRange(); $("#popVal").textContent=a<=0&&b>=100?"すべて":`${a}〜${b}`;
