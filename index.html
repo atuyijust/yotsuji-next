@@ -312,6 +312,7 @@
       <button id="fTagBtn" class="sm" type="button">タグ</button>
       <label class="ck" title="今夜の場所（前提フィルタ）。選ぶと全モードで、その場所タグが付いた曲だけを候補に出す。付いた曲が無ければ参考表示に回す">場所 <select id="fVenue"></select></label>
       <label class="ck" title="このジャンルの曲だけ候補に出す。ジャンルはNowの曲の欄（BPM・キーの横）で手入力で直せます">ジャンル <select id="fGenre"></select></label>
+      <label class="ck" title="このレーベルの曲だけ候補に出す。レーベルが分からない曲は出さない">レーベル <select id="fLabel"></select></label>
       <label class="ck">コピー内容
         <select id="copyMode"><option value="title">曲名のみ</option><option value="both">曲名＋アーティスト</option><option value="artist">アーティストのみ</option></select>
       </label>
@@ -770,7 +771,7 @@ function suggest(){
   const seed=cur+":"+(S.seed||0);
   // 点数の表示用: 全部の条件が満点のときの合計（1位を100にすると、BPMとキーが合うだけの曲も100に見えてしまうため）
   const fCc=LS.get("fCc",""), curCc=countriesOf(cur), fDir=LS.get("fBpmDir","");
-  const curTags=tagsOf(cur), fTag=LS.get("fTag",""), ftgSel=Object.values(ftgGet()).filter(Boolean), fGenre=LS.get("fGenre",""), fVenue=LS.get("fVenue",""), TAG_W=1.5;  // 今の曲と同じタグ1つにつき +1.5（2つまで）
+  const curTags=tagsOf(cur), fTag=LS.get("fTag",""), ftgSel=Object.values(ftgGet()).filter(Boolean), fGenre=LS.get("fGenre",""), fLabel=LS.get("fLabel",""), fVenue=LS.get("fVenue",""), TAG_W=1.5;  // 今の曲と同じタグ1つにつき +1.5（2つまで）
   // 時間帯の段階: Now に無ければ履歴を新しい順にさかのぼり、時間帯タグが付いた直近の曲で決める
   let curSlot=slotOf(curTags);
   if(curSlot<0){ for(let i=S.hist.length-1;i>=0;i--){ const s=slotOf(tagsOf(S.hist[i])); if(s>=0){ curSlot=s; break; } } }
@@ -781,7 +782,7 @@ function suggest(){
   for(const id of pool){
     if(played.has(id)) continue; const t=S.tracks[id]; if(!t || t.na) continue;
     if(fPop && (t.pop==null || t.pop<pMin || t.pop>pMax)) continue;
-    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(ftgSel.some(x=>!tg.includes(x))) continue; if(fNT && tg.length) continue; if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
+    const tg=tagsOf(id); if(tg.includes(NO_CAND_TAG)) continue; if(fTag && !tg.includes(fTag)) continue; if(ftgSel.some(x=>!tg.includes(x))) continue; if(fNT && tg.length) continue; if(fGenre && !genreSet(id,lm).has(fGenre)) continue; if(fLabel && labelOf(id,lm)!==fLabel) continue; if(fCc && !ccMatch(id,fCc,curCc)) continue; let yv=null;
     const venueMiss=fVenue && !tg.includes(fVenue);  // 場所の前提に合わない曲は候補から外す（候補が空なら参考表示行き）
     const sameArt = t.artists.some(a=>curArt.has(a.id));
     if(fA && sameArt) continue;
@@ -943,7 +944,7 @@ function renderCands(keepSel){
   if(later(()=>renderCands(true))) return;
   if(!keepSel) sel=0;
   // Now・選び方・絞り込みが変わったときだけ60曲に戻す（裏での描き直しでは戻さない）
-  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,JSON.stringify(ftgGet()),LS.get("fGenre",""),LS.get("fCc",""),LS.get("fVenue",""),LS.get("fBpmDir",""),LS.get("fSort","score"),$("#fNoJp")?.checked?"nj":"",$("#fNoTag")?.checked?"nt":"",popRange().join("-")].join("|");
+  const ck=[S.now,LS.get("mode","flow"),$("#fBpm").value,$("#fKey").checked,$("#fArtist").checked,$("#fHalf").checked,JSON.stringify(ftgGet()),LS.get("fGenre",""),LS.get("fLabel",""),LS.get("fCc",""),LS.get("fVenue",""),LS.get("fBpmDir",""),LS.get("fSort","score"),$("#fNoJp")?.checked?"nj":"",$("#fNoTag")?.checked?"nt":"",popRange().join("-")].join("|");
   if(ck!==candCtx){ candCtx=ck; candLimit=60; candHold=false; }
   const list=suggest();
   const fSort=LS.get("fSort","score");
@@ -1116,7 +1117,15 @@ function renderGenreFilter(){ const el=$("#fGenre"); if(!el || document.activeEl
   const man=new Set(); for(const m of Object.values(S.meta)) if(m.src==="manual" && m.genre) m.genre.split(/[\/,;、]/).forEach(x=>{ const n=normGenre(x); if(n) man.add(n); });
   const list=Object.keys(cnt).filter(n=>cnt[n]>=2 || man.has(n)).sort((a,b)=>a.localeCompare(b));  // ジャンルはABC順・上限なし（2026-12-21）
   el.innerHTML=`<option value="">指定なし</option>`+list.map(n=>`<option value="${esc(n)}"${n===cur?" selected":""}>${esc(disp[n]||n)}（${cnt[n]||0}）</option>`).join("")+(cur&&!list.includes(cur)?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:""); }
-function refresh(){ renderDeck(); renderHist(); renderCands(); renderInfo(); renderGenreFilter(); renderTagFilter(); if($("#dTagList")?.open) renderTagList(); }
+let labelSig="";
+function renderLabelFilter(){ const el=$("#fLabel"); if(!el || document.activeElement===el) return;
+  const sig=Object.keys(S.occ).length+"/"+S.saved.length+"/"+Object.keys(S.ex).length+"/"+Object.keys(S.alb).length+"/"+Object.keys(S.dg).length;
+  if(sig===labelSig && el.options.length>1) return; labelSig=sig;
+  const cur=LS.get("fLabel",""), lm=labelMap(), cnt={}, pool=new Set([...Object.keys(S.occ), ...S.saved]);
+  for(const id of pool){ if(!S.tracks[id]) continue; const l=labelOf(id,lm); if(l) cnt[l]=(cnt[l]||0)+1; }
+  const list=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,"ja"));  // ABC・あいうえお順、上限なし（2026-12-21）
+  el.innerHTML=`<option value="">指定なし</option>`+list.map(l=>`<option value="${esc(l)}"${l===cur?" selected":""}>${esc(l)}（${cnt[l]}）</option>`).join("")+(cur&&!list.includes(cur)?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:""); }
+function refresh(){ renderDeck(); renderHist(); renderCands(); renderInfo(); renderGenreFilter(); renderLabelFilter(); renderTagFilter(); if($("#dTagList")?.open) renderTagList(); }
 
 function setNow(id, push=true, noScroll=false){
   if(!S.tracks[id]) return;
@@ -1933,6 +1942,7 @@ $("#fCc").onchange=e=>{ LS.set("fCc",e.target.value); renderCands(); };
 $("#fBpmDir").value=LS.get("fBpmDir",""); $("#fSort").value=LS.get("fSort","score");
 $("#fBpmDir").onchange=e=>{ LS.set("fBpmDir",e.target.value); renderCands(); };
 $("#fSort").onchange=e=>{ LS.set("fSort",e.target.value); renderCands(); };
+$("#fLabel").onchange=e=>{ LS.set("fLabel",e.target.value); renderCands(); };
 $("#tagListBox").onclick=e=>{ const c=e.target.closest("[data-tlt]"), r=e.target.closest("[data-tln]");
   if(c){ LS.set("tagListTag",c.dataset.tlt); renderTagList(); } else if(r){ setNow(r.dataset.tln); } };
 $("#tagListBox").onchange=e=>{ if(e.target.id==="tagListSort"){ LS.set("tagListSort",e.target.value); renderTagList(); } };
