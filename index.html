@@ -1035,13 +1035,13 @@ function placeTagPop(){ const el=$("#tagPop"), a=tagPopAnchor; if(el.hidden||!a)
 function closeTagPop(){ tagPopId=null; tagPopAnchor=null; $("#tagPop").hidden=true; }
 function renderTagPop(){ const id=tagPopId, t=S.tracks[id]; if(!t){ closeTagPop(); return; }
   const cur=tagsOf(id), inp=$("#tagPopIn"), val=inp?.value||"", had=document.activeElement===inp;
-  const chip=x=>cur.includes(x)?`<span class="chip tag ${tagGrp(x)}" data-tpdel="${esc(x)}" title="外す">#${esc(x)}</span>`:`<span class="chip sug ${tagGrp(x)}" data-tpadd="${esc(x)}" title="このタグを付ける">＋${esc(x)}</span>`;
+  const chip=x=>`<span class="chip sug ${tagGrp(x)}" data-tpadd="${esc(x)}" title="このタグを付ける">＋${esc(x)}</span>`;
   const used=allTags().filter(x=>!cur.includes(x)&&!PRESET_ALL.includes(x)).slice(0,10);
   $("#tagPop").innerHTML=`<div class="tph"><b>${esc(cut(t.name,38))}</b><button class="sm" data-tpclose title="閉じる（Esc）">×</button></div>
    <div class="rateRow"><span class="muted">評価</span>${starsEdit(id,"data-tprate")}</div>
    <div class="tags">${cur.map(x=>`<span class="chip tag ${tagGrp(x)}">#${esc(x)}<button data-tpdel="${esc(x)}" title="外す">×</button></span>`).join("")}<input id="tagPopIn" placeholder="＋タグ（Enter）" autocomplete="off"></div>
    ${used.length?`<div class="tpg"><span class="muted">自分の</span>${used.map(chip).join("")}</div>`:""}
-   ${TAG_PRESET.map(([g,l])=>`<div class="tpg"><span class="muted">${g}</span>${l.map(chip).join("")}</div>`).join("")}`;
+   ${TAG_PRESET.map(([g,l])=>{ const cs=l.filter(x=>!cur.includes(x)); return cs.length?`<div class="tpg"><span class="muted">${g}</span>${cs.map(chip).join("")}</div>`:""; }).join("")}`;
   const ni=$("#tagPopIn"); ni.value=val; if(had) ni.focus();
   ni.onkeydown=e=>{ if(e.isComposing||e.keyCode===229) return; e.stopPropagation();
     if(e.key==="Enter"){ e.preventDefault(); const v=cleanTag(ni.value); if(v){ ni.value=""; addTag(id,v); setTimeout(()=>$("#tagPopIn")?.focus(),0); } }
