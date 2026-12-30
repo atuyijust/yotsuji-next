@@ -387,6 +387,11 @@
     <input type="file" id="locDir" webkitdirectory hidden>
     <div class="muted" id="locMsg"></div>
 
+    <h2 style="margin-top:14px">3d. BPM・キーの取り込み（djay）</h2>
+    <p class="muted">djay Pro のライブラリから書き出した JSON（djay-tracks.json。Google Drive に置いてあります）を読み込むと、ローカル曲とはファイルパスで、それ以外は曲名＋アーティスト名で照合して、BPM・キーが<b>空欄の曲にだけ</b>補います。BPM は djay の解析値です。キーは djay のキー番号からの推定変換なので、出典に「djay（推定）」と出ます。手入力・rekordbox 等の値は上書きしません。</p>
+    <input type="file" id="djay" accept=".json,application/json">
+    <div class="muted" id="djayMsg"></div>
+
     <h2>4. BPM・キーの自動取得（ReccoBeats）</h2>
     <p class="muted"><a href="https://reccobeats.com/" target="_blank" rel="noopener" style="color:var(--accent)">ReccoBeats ↗</a>（無料・登録不要）にSpotifyの曲IDで問い合わせ、BPM・キー・エネルギー等を付けます。登録されていない曲もあります。rekordbox・Exportify・手入力の値がある曲には触れません。見つからなかった曲は30日後にもう一度調べます。</p>
     <label class="ck"><input type="checkbox" id="autoRb" checked> 自動で取得（読み込み後・曲を選んだとき）</label>
@@ -1688,8 +1693,8 @@ function syncPayload(){
   const dg={}; for(const [id,v] of Object.entries(S.dg)) if(v) dg[id]=v;
   return {v:1, at:Date.now(), meta, dg, dz:S.dz, plSel:LS.get("plSel",[]), incSaved:LS.get("incSaved",false), dj:LS.get("dj",false), copyMode:LS.get("copyMode","title"),
     weights:Object.fromEntries(["wFlow","wCo","wBpm","wKey","wGen","wYear","wCc"].map(k=>[k,LS.get(k,null)])), hist:S.hist, now:S.now, playCnt:S.playCnt, keep:S.keep, tags:S.tags, rate:S.rate, libAt:LS.get("libSent",0), cid:LS.get("cid","")}; }
-const SRC_RANK={manual:4,rekordbox:3,exportify:2,reccobeats:2,deezer:1,discogs:1,local:1,"":0};
-const SRC_LABEL={deezer:"Deezer",rekordbox:"rekordbox",exportify:"Exportify",reccobeats:"ReccoBeats",manual:"手入力",discogs:"Discogs",local:"ローカル",localfn:"ファイル名推定"};
+const SRC_RANK={manual:4,rekordbox:3,exportify:2,reccobeats:2,djay:2,deezer:1,discogs:1,local:1,"":0};
+const SRC_LABEL={deezer:"Deezer",rekordbox:"rekordbox",exportify:"Exportify",reccobeats:"ReccoBeats",manual:"手入力",discogs:"Discogs",local:"ローカル",localfn:"ファイル名推定",djay:"djay",djaykey:"djay（推定）"};
 function mergeMeta(remote){
   let changed=0;
   for(const [id,r] of Object.entries(remote.meta||{})){ const l=S.meta[id]||{};
@@ -1832,6 +1837,49 @@ async function importCsv(files){
   refresh(); autoSync();
 }
 $("#csv").onchange=e=>e.target.files.length&&importCsv([...e.target.files]).catch(err=>$("#csvMsg").textContent="読み込み失敗："+err.message);
+
+// ---------- djay データ（djay-tracks.json） ----------
+// djay Pro のライブラリ書き出し JSON を読み、BPM・キーが空欄の曲にだけ補う。
+// 照合: (a) ローカル曲とはファイルパス（djay 側は絶対パス、ローカル取り込み側はフォルダ名からの相対パスなので、basename で引いて末尾一致を確認）
+//       (b) Spotify URI があれば直接照合 (c) それ以外は rekordbox / ローカル取り込みと同じ名前照合（norm 一致 → 版まで含めたゆるい一致）
+async function importDjay(file){
+  const msg=$("#djayMsg");
+  const data=JSON.parse(await file.text());
+  const rows=Array.isArray(data)?data:(data.tracks||[]);
+  if(!rows.length){ msg.textContent="djay形式のJSONではないようです（曲の配列がありません）"; return; }
+  const byBase=new Map();
+  const addPath=(p,id)=>{ if(!p) return; const b=String(p).split("/").pop(); if(!byBase.has(b)) byBase.set(b,[]); byBase.get(b).push([String(p),id]); };
+  for(const [id,p] of Object.entries(S.hasLocal||{})) addPath(p,id);
+  for(const t of Object.values(S.tracks)) if(t.local && t.path) addPath(t.path,t.id);
+  const pathHit=fp=>{ const cands=byBase.get(String(fp).split("/").pop())||[]; let best=null;
+    for(const [p,id] of cands) if(fp===p || fp.endsWith("/"+p) || p.endsWith("/"+fp)) if(!best || p.length>best[0].length) best=[p,id];
+    return best?best[1]:null; };
+  const exact=new Map(), loose=new Map();
+  for(const t of Object.values(S.tracks)){ for(const a of t.artists){ if(!a.name) continue;
+      const ek=norm(a.name)+"|"+norm(t.name); if(!exact.has(ek)) exact.set(ek,t.id);
+      const lk=normLoose(a.name)+"|"+normLoose(t.name)+"|"+verKey(t.name); if(!loose.has(lk)) loose.set(lk,t.id); } }
+  let matched=0, bpmN=0, keyN=0; const done=new Set();
+  for(const r of rows){
+    let id=null;
+    if(r.filePath) id=pathHit(String(r.filePath));
+    if(!id && r.spotifyUri){ const sid=String(r.spotifyUri).replace("spotify:track:",""); if(S.tracks[sid]) id=sid; }
+    if(!id && r.title){ const arts=String(r.artist||"").split(/,|&| feat\.? | ft\.? | x /i).map(x=>x.trim()).filter(Boolean);
+      for(const a of arts){ id=exact.get(norm(a)+"|"+norm(r.title)); if(id) break; }
+      if(!id) for(const a of arts){ id=loose.get(normLoose(a)+"|"+normLoose(r.title)+"|"+verKey(r.title)); if(id) break; } }
+    if(!id || done.has(id)) continue; done.add(id); matched++;
+    const bpm=r.bpm?Math.round(r.bpm*10)/10:null;
+    const key=(/^(1[0-2]|[1-9])[AB]$/.test(r.camelot||"")?r.camelot:null) || toCamelot(r.key||"");
+    if(!bpm && !key) continue;
+    // 空欄だけ補う（手入力・rekordbox 等の既存値は上書きしない）。キーは推定変換なので出典を djaykey（表示は「djay（推定）」）にする
+    const cur=S.meta[id]||{}; const n={...cur}; let ch=false;
+    if(bpm && !cur.bpm){ n.bpm=bpm; n.bSrc="djay"; ch=true; bpmN++; }
+    if(key && !cur.key){ n.key=key; n.kSrc="djaykey"; ch=true; keyN++; }
+    if(ch){ if(!n.src) n.src="djay"; S.meta[id]=n; } }
+  await DB.set("meta",S.meta);
+  msg.textContent=`djay ${rows.length}曲中 ${matched}曲と一致し、BPM ${bpmN}曲・キー ${keyN}曲を補いました（キーは推定です）`;
+  refresh(); autoSync();
+}
+$("#djay").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importDjay(f).catch(err=>$("#djayMsg").textContent="読み込み失敗："+err.message); };
 
 // ---------- ローカル曲（DJ音源フォルダの取り込み） ----------
 // フォルダを選んで音声ファイルのタグを読み、一覧化する。一覧は IndexedDB "local" に保存し、端末ローカル（Gist同期しない）。
